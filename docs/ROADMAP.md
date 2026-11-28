@@ -51,9 +51,9 @@
 - **Коммит:** `chore: normalize line endings with gitattributes`
 - **Обратить внимание:** `* text=auto eol=lf` и исключения: `*.cmd`/`*.bat` — CRLF, бинарные (`*.png`, `*.ico`, `*.pfx`…) — `binary`. Решение solution — `.slnx` (XML), ему CRLF не нужен. Делаем до появления кода, пока перенормализация почти ничего не меняет. `.gitattributes` важнее `core.autocrlf`: правило лежит в репозитории и одинаково у всех.
 
-### [ ] 0.3. Solution и пустой веб-хост
+### [x] 0.3. Solution и пустой веб-хост
 - **Цель:** минимальное приложение, которое запускается и отвечает на `/health/live`.
-- **Файлы:** `global.json`, `CoffeeLoyaltyBot.slnx`, `App/CoffeeLoyaltyBot.App.csproj`, `App/Program.cs`, `App/appsettings.json`, `App/Properties/launchSettings.json`.
+- **Файлы:** `global.json`, `CoffeeLoyaltyBot.slnx`, `App/CoffeeLoyaltyBot.App.csproj`, `App/Program.cs`, `App/appsettings.json`, `App/Properties/launchSettings.json` (`appsettings.Development.json` из шаблона остаётся локальным — он в `.gitignore`; пример для репозитория появится в шаге 3.1).
 - **Коммит:** `chore: create solution and web host`
 - **Обратить внимание:** `global.json` фиксирует версию SDK, чтобы у всех и в CI была одна. `.slnx` — новый XML-формат solution (по умолчанию в .NET 10), читается и мержится легче старого `.sln`. Начинаем с `WebApplication.CreateBuilder` — это даёт DI, конфигурацию, логирование и HTTP для `/health`.
 

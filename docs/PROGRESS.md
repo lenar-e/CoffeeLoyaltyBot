@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 0.3 — Solution и пустой веб-хост
+- **Шаг:** 0.4 — Общие настройки сборки
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-11-28 · 0.3 · `chore: create solution and web host`**
+  - Решения: `global.json` — SDK 10.0.403 с `rollForward: latestFeature`; `.slnx` с папкой `src/`; проект из шаблона `dotnet new web`; `/health/live` на встроенных Health Checks без проверок (`Predicate = _ => false`), чтобы сбой БД или Quick Resto не перезапускал контейнер; локально только HTTP на 5080, без открытия браузера.
+  - Допущения: —
+  - ADR: —
+  - Заметки: `appsettings.Development.json` из шаблона не коммитится (в `.gitignore`).
 - **2026-11-28 · 0.2 · `chore: normalize line endings with gitattributes`**
   - Решения: LF везде — в репозитории и в рабочей копии (`* text=auto eol=lf`); `*.cmd`/`*.bat` — CRLF; картинки, архивы, сертификаты, dll — `binary`; перенормализация не понадобилась.
   - Допущения: —
