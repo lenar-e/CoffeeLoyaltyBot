@@ -176,9 +176,9 @@ tests/
 
 ```
 <type>(<scope>): <summary in imperative mood, lowercase, no period>
-
-<optional body: what and why, wrapped at 72 chars>
 ```
+
+По умолчанию сообщение — **одна строка** до 72 символов, например `chore: stop tracking IDE files`. Тело (что и зачем, перенос по 72 символа) добавляем, только если без него изменение непонятно.
 
 | type | Когда |
 |------|-------|
@@ -209,6 +209,8 @@ build: enable central package management
 
 ## 10. Документация
 
+- Проектная документация лежит в `docs/`; в корне — только `README.md` и `CLAUDE.md`.
+- `CLAUDE.md` — краткая выжимка правил для Claude Code. Меняется правило здесь — обновить и `CLAUDE.md`.
 - Архитектурное решение, которое трудно отменить или которое неочевидно, оформляем записью в `DECISIONS.md` в том же PR.
 - Изменение архитектуры → обновить `ARCHITECTURE.md` в том же PR.
 - Завершённый шаг → отметить в `ROADMAP.md` (`[x]`).

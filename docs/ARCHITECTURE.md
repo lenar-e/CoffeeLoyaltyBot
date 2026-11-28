@@ -170,7 +170,11 @@ CoffeeLoyaltyBot/
 ├── .env.example
 ├── .github/workflows/                # ci.yml, deploy.yml
 ├── deploy/relay/Caddyfile
-├── docs/quickresto/                  # заметки по API, OpenAPI, .http-запросы
+├── CLAUDE.md                         # правила работы для Claude Code
+├── .claude/skills/                   # навыки проекта (grill-me)
+├── docs/
+│   ├── ARCHITECTURE.md, DECISIONS.md, ROADMAP.md, CONVENTIONS.md, GLOSSARY.md
+│   └── quickresto/                   # заметки по API, OpenAPI, .http-запросы
 │
 ├── src/
 │   ├── CoffeeLoyaltyBot.Domain/      # сущности и чистые правила, без инфраструктуры

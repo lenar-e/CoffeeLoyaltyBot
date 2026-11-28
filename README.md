@@ -4,7 +4,7 @@
 
 Гости видят в боте свой баланс бонусов и историю операций, а если давно не заходили — получают персональную скидку за возвращение. Начисление и списание бонусов идёт штатно на кассе Quick Resto: гость называет номер телефона, бариста находит его карточку.
 
-> **Статус:** MVP в разработке. Подробная архитектура — в [ARCHITECTURE.md](ARCHITECTURE.md), порядок работ — в [ROADMAP.md](ROADMAP.md).
+> **Статус:** MVP в разработке. Подробная архитектура — в [ARCHITECTURE.md](docs/ARCHITECTURE.md), порядок работ — в [ROADMAP.md](docs/ROADMAP.md).
 
 ## Возможности
 
@@ -41,18 +41,21 @@ CoffeeLoyaltyBot/
 │   ├── CoffeeLoyaltyBot.UnitTests/
 │   └── CoffeeLoyaltyBot.IntegrationTests/
 ├── deploy/relay/                     # Caddy-релей до Telegram Bot API
-└── docs/                             # заметки по API Quick Resto, деплой, чек-листы
+├── docs/                             # архитектура, ADR, roadmap, соглашения, заметки по API
+├── .claude/skills/                   # навыки Claude Code (grill-me)
+└── CLAUDE.md                         # правила работы для Claude Code
 ```
 
 Документация проекта:
 
 | Файл | О чём |
 |------|-------|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | как устроена система |
-| [DECISIONS.md](DECISIONS.md) | почему так (ADR) |
-| [ROADMAP.md](ROADMAP.md) | план разработки по коммитам и открытые вопросы |
-| [CONVENTIONS.md](CONVENTIONS.md) | соглашения по коду и коммитам |
-| [GLOSSARY.md](GLOSSARY.md) | термины предметной области |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | как устроена система |
+| [DECISIONS.md](docs/DECISIONS.md) | почему так (ADR) |
+| [ROADMAP.md](docs/ROADMAP.md) | план разработки по коммитам и открытые вопросы |
+| [CONVENTIONS.md](docs/CONVENTIONS.md) | соглашения по коду и коммитам |
+| [GLOSSARY.md](docs/GLOSSARY.md) | термины предметной области |
+| [CLAUDE.md](CLAUDE.md) | правила работы для Claude Code: план → уточняющие вопросы → маленькие шаги → текст коммита |
 
 ## Локальный запуск
 
@@ -100,7 +103,7 @@ CoffeeLoyaltyBot/
 
 ## Развёртывание
 
-Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](ARCHITECTURE.md).
+Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Безопасность
 
