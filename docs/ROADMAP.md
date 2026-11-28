@@ -45,11 +45,11 @@
 - **Коммит:** `chore: stop tracking IDE files`
 - **Обратить внимание:** `.gitignore` не действует на уже отслеживаемые файлы. Это частая причина, почему «игнор не работает».
 
-### [ ] 0.2. Единые переводы строк
+### [x] 0.2. Единые переводы строк
 - **Цель:** хранить текстовые файлы в репозитории с переводами строк LF, независимо от ОС и настройки `core.autocrlf`. Иначе возможны лишние диффы и сломанные shell-скрипты в Docker и CI на Linux.
-- **Файлы:** `.gitattributes` (+ `git add --renormalize .`, если что-то поменялось).
+- **Файлы:** `.gitattributes` (`git add --renormalize .` ничего не изменил — все файлы уже были в LF).
 - **Коммит:** `chore: normalize line endings with gitattributes`
-- **Обратить внимание:** `* text=auto eol=lf` и исключения: `*.sln`/`*.cmd`/`*.bat` — CRLF, бинарные (`*.png`, `*.ico`, `*.pfx`) — `binary`. Делаем до появления кода, пока перенормализация почти ничего не меняет. `.gitattributes` важнее `core.autocrlf`: правило лежит в репозитории и одинаково у всех.
+- **Обратить внимание:** `* text=auto eol=lf` и исключения: `*.cmd`/`*.bat` — CRLF, бинарные (`*.png`, `*.ico`, `*.pfx`…) — `binary`. Решение solution — `.slnx` (XML), ему CRLF не нужен. Делаем до появления кода, пока перенормализация почти ничего не меняет. `.gitattributes` важнее `core.autocrlf`: правило лежит в репозитории и одинаково у всех.
 
 ### [ ] 0.3. Solution и пустой веб-хост
 - **Цель:** минимальное приложение, которое запускается и отвечает на `/health/live`.
@@ -61,7 +61,7 @@
 - **Цель:** единые правила для всех проектов: target framework, nullable, анализаторы, предупреждения как ошибки, централизованные версии пакетов, стиль кода.
 - **Файлы:** `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `App/CoffeeLoyaltyBot.App.csproj` (убрать дублирующиеся свойства).
 - **Коммит:** `build: add shared build settings and central package management`
-- **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей.
+- **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей и `end_of_line = lf` (в пару к `.gitattributes` из шага 0.2: IDE сразу создаёт файлы с LF).
 
 ### [ ] 0.5. Проекты Domain, QuickResto и тестовые
 - **Цель:** скелет всех проектов и ссылок между ними, чтобы правила зависимостей начали работать сразу.

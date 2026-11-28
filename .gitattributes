@@ -1,0 +1,19 @@
+# Text files are stored and checked out with LF on every OS,
+# regardless of the local core.autocrlf setting.
+* text=auto eol=lf
+
+# Windows-only scripts need CRLF to run correctly.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: no line ending conversion, no textual diff.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.pfx binary
+*.snk binary
+*.zip binary
+*.dll binary
