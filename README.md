@@ -4,7 +4,7 @@
 
 Гости видят в боте свой баланс бонусов и историю операций, а если давно не заходили — получают персональную скидку за возвращение. Начисление и списание бонусов идёт штатно на кассе Quick Resto: гость называет номер телефона, бариста находит его карточку.
 
-> **Статус:** MVP в разработке. Подробная архитектура — в [ARCHITECTURE.md](ARCHITECTURE.md), порядок работ и статус фич — в `ROADMAP.md`.
+> **Статус:** MVP в разработке. Подробная архитектура — в [ARCHITECTURE.md](ARCHITECTURE.md), порядок работ — в [ROADMAP.md](ROADMAP.md).
 
 ## Возможности
 
@@ -25,26 +25,34 @@
 | Фоновые задачи | `BackgroundService`, `PeriodicTimer`, `Channels` |
 | HTTP к Quick Resto | типизированный HttpClient + Microsoft.Extensions.Http.Resilience |
 | Телефоны | libphonenumber-csharp |
-| Логи и ошибки | Serilog, Sentry |
-| Тесты | xUnit, FluentAssertions, WireMock.Net, Testcontainers |
+| Логи и ошибки | Serilog, Sentry SDK (GlitchTip или Sentry без ПДн) |
+| Тесты | xUnit v3, Shouldly, WireMock.Net, Testcontainers |
 | CI/CD | GitHub Actions → GHCR → Dokploy |
 
 ## Структура
 
 ```
 CoffeeLoyaltyBot/
-├── src/CoffeeLoyaltyBot/
-│   ├── Bot/            # long polling, обработка команд, клавиатуры, тексты
-│   ├── Services/       # бизнес-логика: регистрация, бонусы, синхронизация, скидки
-│   ├── Integrations/   # клиент Quick Resto
-│   ├── Jobs/           # фоновые задачи
-│   ├── Models/ Data/   # сущности, DbContext, миграции
-│   ├── Options/        # типизированные настройки
-│   └── wwwroot/legal/  # политика, согласия, правила программы
-├── tests/CoffeeLoyaltyBot.Tests/
-├── deploy/relay/       # Caddy-релей до Telegram Bot API
-└── docs/               # справочник по API Quick Resto
+├── src/
+│   ├── CoffeeLoyaltyBot.Domain/      # сущности и чистые бизнес-правила
+│   ├── CoffeeLoyaltyBot.QuickResto/  # клиент Quick Resto API
+│   └── CoffeeLoyaltyBot.App/         # хост: Features/, Telegram/, Data/, фоновые задачи, wwwroot/legal
+├── tests/
+│   ├── CoffeeLoyaltyBot.UnitTests/
+│   └── CoffeeLoyaltyBot.IntegrationTests/
+├── deploy/relay/                     # Caddy-релей до Telegram Bot API
+└── docs/                             # заметки по API Quick Resto, деплой, чек-листы
 ```
+
+Документация проекта:
+
+| Файл | О чём |
+|------|-------|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | как устроена система |
+| [DECISIONS.md](DECISIONS.md) | почему так (ADR) |
+| [ROADMAP.md](ROADMAP.md) | план разработки по коммитам и открытые вопросы |
+| [CONVENTIONS.md](CONVENTIONS.md) | соглашения по коду и коммитам |
+| [GLOSSARY.md](GLOSSARY.md) | термины предметной области |
 
 ## Локальный запуск
 
@@ -70,7 +78,7 @@ CoffeeLoyaltyBot/
    | `QuickResto__Layer` / `__Login` / `__Password` | Доступ к API Quick Resto |
    | `Sentry__Dsn` | DSN Sentry (необязательно локально) |
 
-   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot/appsettings.json`.
+   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`.
 
 2. Поднимите PostgreSQL:
 
@@ -81,7 +89,7 @@ CoffeeLoyaltyBot/
 3. Запустите приложение (миграции применяются при старте):
 
    ```powershell
-   dotnet run --project src/CoffeeLoyaltyBot
+   dotnet run --project src/CoffeeLoyaltyBot.App
    ```
 
 4. Тесты:
@@ -92,7 +100,7 @@ CoffeeLoyaltyBot/
 
 ## Развёртывание
 
-Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 7 [ARCHITECTURE.md](ARCHITECTURE.md).
+Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Безопасность
 

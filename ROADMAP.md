@@ -1,0 +1,469 @@
+# Roadmap: план разработки по коммитам
+
+Каждый шаг — **один коммит**: небольшая логически завершённая фича на несколько файлов. После каждого шага решение собирается, тесты зелёные.
+
+Формат шага:
+- **Цель** — что делаем и зачем.
+- **Файлы** — что создаём или меняем (путь от корня, `App/` = `src/CoffeeLoyaltyBot.App/`, `Domain/` = `src/CoffeeLoyaltyBot.Domain/`, `QuickResto/` = `src/CoffeeLoyaltyBot.QuickResto/`).
+- **Коммит** — сообщение коммита (см. `CONVENTIONS.md`, раздел 9).
+- **Обратить внимание** — на чём учимся и где обычно ошибаются.
+
+Статус: `[ ]` — не начато, `[x]` — готово. Отмечаем в том же коммите, которым завершаем шаг.
+
+> Шаги внутри этапа идут строго по порядку. Этап 7 (исследование Quick Resto API) **можно и нужно начать параллельно с этапами 1–5**, как только появится доступ к тестовому облаку: от его результатов зависят модель чеков и операций (этап 9) и механика скидки (этап 11).
+
+---
+
+## Карта этапов
+
+| Этап | Результат | Шагов |
+|------|-----------|-------|
+| 0. Фундамент | solution собирается, CI зелёный | 5 |
+| 1. Домен: гость | `PhoneNumber`, `Guest`, `Consent` с тестами | 2 |
+| 2. База данных | PostgreSQL, первая миграция, интеграционные тесты | 5 |
+| 3. Сквозные вещи | настройки, логи, время | 3 |
+| 4. Каркас бота | бот отвечает на `/start` и `/help` через релей | 4 |
+| 5. Walking skeleton | приложение живёт на сервере, деплой по push | 4 |
+| 6. Регистрация (локально) | согласия, контакт, гость в БД | 4 |
+| 7. Клиент Quick Resto | исследование API, клиент с устойчивостью | 5 |
+| 8. Регистрация + Quick Resto | привязка к клиенту, фоновые повторы, алерты | 3 |
+| 9. Баланс и синхронизация | баланс, чеки, операции, история | 7 |
+| 10. Приватность | `/stop`, `/delete`, очистка | 2 |
+| 11. Возврат гостей | правило «уснул», предложения, скидки, атрибуция | 9 |
+| 12. Отчёт и мониторинг | еженедельный отчёт, health, алерты | 3 |
+| 13. Подготовка к запуску | трекер ошибок, бэкапы, юр. документы, чек-лист | 3 |
+
+**MVP готов** после этапа 13. Первый полезный для гостей релиз (регистрация + баланс) — после этапа 9.
+
+---
+
+## Этап 0. Фундамент
+
+### [ ] 0.1. Убрать файлы IDE из git
+- **Цель:** `.idea/` уже в `.gitignore`, но был закоммичен раньше. Убираем из индекса, оставляя на диске.
+- **Файлы:** `.idea/*` (удаление из индекса: `git rm -r --cached .idea`).
+- **Коммит:** `chore: stop tracking IDE files`
+- **Обратить внимание:** `.gitignore` не действует на уже отслеживаемые файлы. Это частая причина, почему «игнор не работает».
+
+### [ ] 0.2. Solution и пустой веб-хост
+- **Цель:** минимальное приложение, которое запускается и отвечает на `/health/live`.
+- **Файлы:** `global.json`, `CoffeeLoyaltyBot.slnx`, `App/CoffeeLoyaltyBot.App.csproj`, `App/Program.cs`, `App/appsettings.json`, `App/Properties/launchSettings.json`.
+- **Коммит:** `chore: create solution and web host`
+- **Обратить внимание:** `global.json` фиксирует версию SDK, чтобы у всех и в CI была одна. `.slnx` — новый XML-формат solution (по умолчанию в .NET 10), читается и мержится легче старого `.sln`. Начинаем с `WebApplication.CreateBuilder` — это даёт DI, конфигурацию, логирование и HTTP для `/health`.
+
+### [ ] 0.3. Общие настройки сборки
+- **Цель:** единые правила для всех проектов: target framework, nullable, анализаторы, предупреждения как ошибки, централизованные версии пакетов, стиль кода.
+- **Файлы:** `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `App/CoffeeLoyaltyBot.App.csproj` (убрать дублирующиеся свойства).
+- **Коммит:** `build: add shared build settings and central package management`
+- **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей.
+
+### [ ] 0.4. Проекты Domain, QuickResto и тестовые
+- **Цель:** скелет всех проектов и ссылок между ними, чтобы правила зависимостей начали работать сразу.
+- **Файлы:** `Domain/CoffeeLoyaltyBot.Domain.csproj`, `QuickResto/CoffeeLoyaltyBot.QuickResto.csproj`, `tests/CoffeeLoyaltyBot.UnitTests/*.csproj`, `tests/CoffeeLoyaltyBot.IntegrationTests/*.csproj`, `CoffeeLoyaltyBot.slnx`, `Directory.Packages.props` (xUnit v3, Shouldly).
+- **Коммит:** `chore: add domain, quick resto and test projects`
+- **Обратить внимание:** `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. Пустой проект без тестов — нормально.
+
+### [ ] 0.5. CI: сборка и тесты
+- **Цель:** каждый push и PR проверяется автоматически.
+- **Файлы:** `.github/workflows/ci.yml`.
+- **Коммит:** `ci: build and test on push and pull request`
+- **Обратить внимание:** `actions/setup-dotnet` с `global-json-file`, кэш NuGet, `dotnet build --no-restore -warnaserror`, `dotnet test --no-build`. Docker на `ubuntu-latest` уже есть, понадобится для Testcontainers.
+
+---
+
+## Этап 1. Домен: гость
+
+### [ ] 1.1. Value object `PhoneNumber`
+- **Цель:** единственный способ получить телефон в коде — разобрать и нормализовать в E.164. Ошибка здесь = дубли клиентов в Quick Resto.
+- **Файлы:** `Domain/Common/PhoneNumber.cs`, `Directory.Packages.props` (libphonenumber-csharp), `tests/.../UnitTests/Domain/Common/PhoneNumberTests.cs`.
+- **Коммит:** `feat(domain): add PhoneNumber value object with E.164 normalization`
+- **Обратить внимание:** `readonly record struct` или `sealed record` с приватным конструктором и `Parse`/`TryParse`. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
+
+### [ ] 1.2. Агрегат `Guest` и `Consent`
+- **Цель:** гость с жизненным циклом (`AwaitingContact → PendingLink → Active`) и согласиями. Инварианты — в методах сущности.
+- **Файлы:** `Domain/Guests/Guest.cs`, `Domain/Guests/Consent.cs`, `Domain/Guests/GuestStatus.cs`, `Domain/Guests/GuestOrigin.cs`, `Domain/Guests/ConsentType.cs`, `tests/.../UnitTests/Domain/Guests/GuestTests.cs`.
+- **Коммит:** `feat(domain): add Guest aggregate with consents`
+- **Обратить внимание:** `private set`, приватный конструктор для EF, фабрика `Guest.StartRegistration(telegramUserId, firstName, pdConsentVersion, now)`. Методы получают `now` параметром. `CanReceiveMarketing()` — вычисляемое, не хранится. Недопустимый переход (например, `LinkToCustomer` у `AwaitingContact`) → `InvalidOperationException`. Сущности `Order`/`Offer` пока **не** создаём: появятся вместе с фичами (YAGNI).
+
+---
+
+## Этап 2. База данных
+
+### [ ] 2.1. Локальный PostgreSQL
+- **Цель:** база для разработки одной командой.
+- **Файлы:** `docker-compose.yml`, `.env.example`, `README.md` (раздел запуска).
+- **Коммит:** `chore: add local PostgreSQL via docker compose`
+- **Обратить внимание:** именованный volume для данных, healthcheck `pg_isready`, порт только на `127.0.0.1`. Пароль — из `.env`, не хардкодом в compose.
+
+### [ ] 2.2. `AppDbContext`
+- **Цель:** подключить EF Core + Npgsql, snake_case, строку подключения из конфигурации.
+- **Файлы:** `App/Data/AppDbContext.cs`, `App/Program.cs`, `Directory.Packages.props` (Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Microsoft.EntityFrameworkCore.Design), `.config/dotnet-tools.json` (dotnet-ef как локальный инструмент).
+- **Коммит:** `feat(data): add AppDbContext with PostgreSQL`
+- **Обратить внимание:** `ApplyConfigurationsFromAssembly` — конфигурации подхватываются сами. `dotnet-ef` как локальный tool (`dotnet tool restore`), чтобы версия совпадала у всех. Строка подключения локально — через `dotnet user-secrets`.
+
+### [ ] 2.3. Маппинг `Guest` и первая миграция
+- **Цель:** таблицы `guests` и `consents`.
+- **Файлы:** `App/Data/Configurations/GuestConfiguration.cs`, `App/Data/Configurations/ConsentConfiguration.cs`, `App/Data/AppDbContext.cs`, `App/Data/Migrations/*_InitialGuests.cs` (+ snapshot).
+- **Коммит:** `feat(data): map Guest and Consent, add initial migration`
+- **Обратить внимание:** уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки. Коллекция согласий через backing field. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
+
+### [ ] 2.4. Миграции при старте и health check БД
+- **Цель:** приложение само приводит схему к актуальной; `/health/ready` проверяет БД.
+- **Файлы:** `App/Infrastructure/DatabaseMigrator.cs` (`IHostedService`), `App/Program.cs`, `Directory.Packages.props` (AspNetCore.HealthChecks.NpgSql или свой check).
+- **Коммит:** `feat(data): apply migrations on startup and add database health check`
+- **Обратить внимание:** `IHostedService.StartAsync` выполняется до старта остальных фоновых сервисов, если зарегистрирован первым. Позже (шаг 4.3) миграция будет выполняться после захвата advisory lock.
+
+### [ ] 2.5. Интеграционные тесты на PostgreSQL
+- **Цель:** инфраструктура тестов с реальной БД; первый тест — гость сохраняется и читается со всеми полями, уникальность `telegram_user_id` работает.
+- **Файлы:** `tests/.../IntegrationTests/Infrastructure/PostgresFixture.cs`, `tests/.../IntegrationTests/Data/GuestPersistenceTests.cs`, `Directory.Packages.props` (Testcontainers.PostgreSql).
+- **Коммит:** `test: add integration tests with Testcontainers PostgreSQL`
+- **Обратить внимание:** один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`.
+
+---
+
+## Этап 3. Сквозные вещи
+
+### [ ] 3.1. Структурированное логирование
+- **Цель:** Serilog в stdout (JSON в Production), request logging, маскирование ПДн.
+- **Файлы:** `App/Program.cs`, `App/appsettings.json` (секция `Serilog`), `App/appsettings.Development.example.json`, `Directory.Packages.props` (Serilog.AspNetCore).
+- **Коммит:** `feat: add structured logging with Serilog`
+- **Обратить внимание:** bootstrap logger, чтобы ошибки при старте тоже попадали в лог. Понизить уровень `Microsoft.EntityFrameworkCore.Database.Command` (иначе SQL с параметрами-телефонами в логах) и `System.Net.Http.HttpClient`.
+
+### [ ] 3.2. Настройки кофейни с валидацией
+- **Цель:** паттерн типизированных настроек на первой секции `Cafe` — дальше по образцу.
+- **Файлы:** `App/Options/CafeOptions.cs`, `App/Program.cs`, `App/appsettings.json`.
+- **Коммит:** `feat: add validated cafe options`
+- **Обратить внимание:** `ValidateOnStart` — проверьте, что приложение падает с понятной ошибкой, если убрать `TimeZone`. Валидация таймзоны — `TimeZoneInfo.TryFindSystemTimeZoneById`.
+
+### [ ] 3.3. Время кофейни
+- **Цель:** `TimeProvider` в DI и `CafeClock`: «сейчас по времени кофейни», «день кофейни», «тихие часы ли сейчас».
+- **Файлы:** `App/Infrastructure/CafeClock.cs`, `App/Program.cs`, `tests/.../UnitTests/Infrastructure/CafeClockTests.cs`, `Directory.Packages.props` (Microsoft.Extensions.TimeProvider.Testing).
+- **Коммит:** `feat: add cafe clock based on TimeProvider`
+- **Обратить внимание:** тихие часы `21:00–09:00` переходят через полночь — классическая ошибка в сравнении. Тесты на 20:59, 21:00, 03:00, 08:59, 09:00.
+
+---
+
+## Этап 4. Каркас бота
+
+### [ ] 4.1. Long polling через релей
+- **Цель:** бот получает апдейты и логирует их тип (без содержимого).
+- **Файлы:** `App/Options/TelegramOptions.cs`, `App/Telegram/TelegramPollingService.cs`, `App/Program.cs`, `Directory.Packages.props` (Telegram.Bot), `.env.example`.
+- **Коммит:** `feat(telegram): receive updates via long polling`
+- **Обратить внимание:** `TelegramBotClient` с `baseUrl` из настроек (локально можно напрямую, если есть доступ). Каждый апдейт — в своём `IServiceScope`. Исключение в обработке одного апдейта не должно останавливать polling. Токен бота — секрет.
+
+### [ ] 4.2. Роутер, `/start` и `/help`
+- **Цель:** маршрутизация апдейтов по обработчикам; экраны и тексты отдельно от логики.
+- **Файлы:** `App/Telegram/UpdateRouter.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/HelpHandler.cs`, `App/Telegram/Screens/HelpScreen.cs`, `App/Telegram/CallbackData.cs`.
+- **Коммит:** `feat(telegram): route updates and add help screen`
+- **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. `callback_data` ≤ 64 байт — константы в `CallbackData`.
+
+### [ ] 4.3. Защита от второго экземпляра
+- **Цель:** при старте взять `pg_try_advisory_lock`; без него не запускать миграции, бота и задачи (ADR-010).
+- **Файлы:** `App/Infrastructure/SingleInstanceLock.cs`, `App/Infrastructure/DatabaseMigrator.cs`, `App/Telegram/TelegramPollingService.cs`, `App/Program.cs`, `tests/.../IntegrationTests/Infrastructure/SingleInstanceLockTests.cs`.
+- **Коммит:** `feat: acquire PostgreSQL advisory lock before starting workers`
+- **Обратить внимание:** advisory lock живёт, пока живо **соединение**, поэтому держим отдельное `NpgsqlConnection` на всё время работы, а не из пула EF. Тест: второй захват на другом соединении возвращает `false`.
+
+### [ ] 4.4. Отправка сообщений: `TelegramSender`
+- **Цель:** единая точка отправки: 429 → ждать `retry_after`, 403 → событие «бот заблокирован», общий лимит скорости.
+- **Файлы:** `App/Telegram/ITelegramSender.cs`, `App/Telegram/TelegramSender.cs`, `App/Telegram/Handlers/*` (перевести на sender).
+- **Коммит:** `feat(telegram): add sender with rate limiting and error handling`
+- **Обратить внимание:** `System.Threading.RateLimiting.TokenBucketRateLimiter`. Результат отправки — enum (`Sent`, `BotBlocked`), а не исключение: блокировка — ожидаемый исход (ADR-020).
+
+---
+
+## Этап 5. Walking skeleton: приложение на сервере
+
+> Цель этапа — как можно раньше проверить весь путь «push → прод» на почти пустом приложении. Ошибки инфраструктуры дешевле ловить сейчас.
+
+### [ ] 5.1. Dockerfile
+- **Цель:** образ приложения.
+- **Файлы:** `Dockerfile`, `.dockerignore`.
+- **Коммит:** `build: add Dockerfile`
+- **Обратить внимание:** multi-stage (`sdk` → `aspnet` chiseled), сначала копируем `*.csproj` и `Directory.*.props` и делаем `restore` — слой кэшируется. Пользователь не root. Проверьте `docker build` и `docker run` локально.
+
+### [ ] 5.2. Релей к Telegram
+- **Цель:** конфигурация Caddy для зарубежного VPS.
+- **Файлы:** `deploy/relay/Caddyfile`, `deploy/relay/README.md`.
+- **Коммит:** `chore: add Telegram API relay configuration`
+- **Обратить внимание:** IP-allowlist (`remote_ip`), логи выключены, `header_up Host api.telegram.org`. Без allowlist это открытый прокси.
+
+### [ ] 5.3. Деплой по push в `main`
+- **Цель:** сборка образа → GHCR → webhook Dokploy.
+- **Файлы:** `.github/workflows/deploy.yml`.
+- **Коммит:** `ci: publish image and trigger deployment`
+- **Обратить внимание:** тег образа = SHA коммита (+ `latest`), чтобы откатываться на конкретную версию. URL webhook — в GitHub Secrets. Деплой только после зелёных тестов (`needs:`).
+
+### [ ] 5.4. Инструкция по серверу
+- **Цель:** воспроизводимая настройка сервера: Dokploy, переменные, 1 реплика, Recreate, бэкапы.
+- **Файлы:** `docs/deployment.md`, `README.md` (ссылка).
+- **Коммит:** `docs: describe server setup and deployment`
+- **Обратить внимание:** чек-лист безопасности из раздела 13 `ARCHITECTURE.md`. Финальная проверка этапа: `/start` в проде отвечает через релей.
+
+---
+
+## Этап 6. Регистрация (без Quick Resto)
+
+### [ ] 6.1. Юридические страницы
+- **Цель:** статические страницы политики, согласий, правил (пока черновики-заглушки с пометкой «черновик»).
+- **Файлы:** `App/wwwroot/legal/privacy.html`, `consent-pd.html`, `consent-marketing.html`, `rules.html`, `App/Program.cs` (`UseStaticFiles`).
+- **Коммит:** `feat: serve legal documents as static pages`
+- **Обратить внимание:** версия документа указывается на странице и совпадает с `Documents:*Version` в настройках — её сохраняем в согласии.
+
+### [ ] 6.2. Шаг 1: согласие на обработку ПДн
+- **Цель:** `/start` → экран со ссылками и кнопкой «Согласен» → гость `AwaitingContact` + согласие → запрос контакта.
+- **Файлы:** `App/Features/Registration/RegistrationService.cs`, `App/Features/Registration/RegistrationResult.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/ConsentHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `App/Options/DocumentsOptions.cs`.
+- **Коммит:** `feat(registration): record personal data consent`
+- **Обратить внимание:** повторное нажатие кнопки не создаёт второго гостя (идемпотентность по `TelegramUserId`). Повторный `/start` продолжает с текущего шага. Payload `cafe_<id>` пока только логируем.
+
+### [ ] 6.3. Шаг 2: контакт
+- **Цель:** принять контакт, проверить, что он свой, нормализовать телефон → `PendingLink`. Пока без Quick Resto: экран «Почти готово».
+- **Файлы:** `App/Features/Registration/RegistrationService.cs`, `App/Features/Registration/RegistrationResult.cs`, `App/Telegram/Handlers/ContactHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `tests/.../IntegrationTests/Features/RegistrationServiceTests.cs`.
+- **Коммит:** `feat(registration): accept own contact and save phone`
+- **Обратить внимание:** `contact.UserId == message.From.Id`, иначе `RegistrationResult.ForeignContact`. Контакт без предшествующего согласия → вернуть на шаг 1. `switch` по результату в обработчике.
+
+### [ ] 6.4. Согласие на рекламу (необязательное)
+- **Цель:** после регистрации — предложение подписаться; кнопка «Подписаться» сохраняет согласие на рекламу.
+- **Файлы:** `App/Features/Registration/MarketingConsentService.cs`, `App/Telegram/Handlers/MarketingConsentHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `tests/.../UnitTests/Domain/Guests/GuestTests.cs`.
+- **Коммит:** `feat(registration): add optional marketing consent`
+- **Обратить внимание:** отказ от рекламы не мешает пользоваться ботом. Отзыв согласия — `RevokedAt`, а не удаление записи: это доказательство для 38-ФЗ.
+
+---
+
+## Этап 7. Клиент Quick Resto
+
+### [ ] 7.0. Исследование API на тестовом облаке (спайк)
+- **Цель:** закрыть вопросы из раздела 7.3 `ARCHITECTURE.md` **до** написания клиента. Это не код приложения, а знания и фикстуры.
+- **Файлы:** `docs/quickresto/api-notes.md`, `docs/quickresto/requests.http`, `docs/quickresto/samples/*.json` (обезличенные ответы), `docs/quickresto/openapi.json`.
+- **Коммит:** `docs: record Quick Resto API findings`
+- **Обратить внимание:** `.http`-файлы запускаются прямо из Rider/VS. Учётные данные — через переменные окружения файла (`http-client.private.env.json` в `.gitignore`), не в коде. Сохранённые ответы обезличиваем: из них сделаем WireMock-фикстуры. По итогам **обновить** `ARCHITECTURE.md` (снять пометки «Проверить») и при необходимости ADR-013.
+
+### [ ] 7.1. Клиент: поиск клиента по телефону
+- **Цель:** первый метод `FindCustomersByPhoneAsync`, typed `HttpClient`, Basic auth, настройки, регистрация в DI.
+- **Файлы:** `QuickResto/IQuickRestoClient.cs`, `QuickResto/QuickRestoClient.cs`, `QuickResto/QuickRestoOptions.cs`, `QuickResto/Models/CustomerDto.cs`, `QuickResto/ServiceCollectionExtensions.cs`, `tests/.../IntegrationTests/QuickResto/QuickRestoClientTests.cs`, `tests/.../IntegrationTests/QuickResto/Fixtures/*.json`, `Directory.Packages.props` (WireMock.Net).
+- **Коммит:** `feat(quickresto): add API client with customer search`
+- **Обратить внимание:** клиент принимает телефон строкой E.164 и сам приводит её к формату хранения Quick Resto: проект `QuickResto` не зависит от `Domain`. `System.Text.Json` с настройками под формат API. WireMock проверяет и запрос (заголовок авторизации, параметры), и разбор ответа.
+
+### [ ] 7.2. Ошибки Quick Resto
+- **Цель:** `QuickRestoException` с `Kind`; маппинг HTTP-кодов и ошибок разбора.
+- **Файлы:** `QuickResto/QuickRestoException.cs`, `QuickResto/QuickRestoErrorKind.cs`, `QuickResto/QuickRestoClient.cs`, `tests/.../QuickRestoClientTests.cs`.
+- **Коммит:** `feat(quickresto): classify API errors`
+- **Обратить внимание:** тело ответа об ошибке логируем без ПДн (или не логируем). `401` → `Unauthorized`; нераспознанный JSON → `UnexpectedResponse`, а не `NullReferenceException` где-то дальше.
+
+### [ ] 7.3. Повторы, таймауты, ограничение скорости
+- **Цель:** конвейер устойчивости (ADR-011).
+- **Файлы:** `QuickResto/ServiceCollectionExtensions.cs`, `QuickResto/QuickRestoOptions.cs`, `tests/.../QuickRestoClientTests.cs`, `Directory.Packages.props` (Microsoft.Extensions.Http.Resilience).
+- **Коммит:** `feat(quickresto): add retries, timeouts and rate limiting`
+- **Обратить внимание:** `DisableForUnsafeHttpMethods()` — проверьте тестом, что POST `create` не повторяется на 503, а `list` повторяется. Порядок стратегий важен: общий таймаут снаружи, таймаут попытки внутри повторов.
+
+### [ ] 7.4. Создание клиента и чтение баланса
+- **Цель:** `CreateCustomerAsync`, `GetBonusBalanceAsync`.
+- **Файлы:** `QuickResto/IQuickRestoClient.cs`, `QuickResto/QuickRestoClient.cs`, `QuickResto/Models/*.cs`, `tests/.../QuickRestoClientTests.cs`, `tests/.../Fixtures/*.json`.
+- **Коммит:** `feat(quickresto): create customers and read bonus balance`
+- **Обратить внимание:** формы запросов — строго по результатам спайка 7.0, а не по догадкам из OpenAPI.
+
+---
+
+## Этап 8. Регистрация + Quick Resto
+
+### [ ] 8.1. Алерты в служебный чат
+- **Цель:** `AlertSender`: сообщение в `Cafe:AlertsChatId` с дедупликацией (одинаковый алерт — не чаще раза в час).
+- **Файлы:** `App/Infrastructure/Alerts/AlertSender.cs`, `App/Infrastructure/Alerts/AlertKind.cs`, `App/Program.cs`.
+- **Коммит:** `feat: send operational alerts to service chat`
+- **Обратить внимание:** в алертах нет ПДн — только `GuestId`, id клиентов Quick Resto. Дедупликация в памяти допустима: потеря при рестарте = один лишний алерт.
+
+### [ ] 8.2. Привязка гостя к клиенту Quick Resto
+- **Цель:** `PendingLink` → поиск → (один / несколько / ни одного) → `Active`; баланс; ответ гостю.
+- **Файлы:** `App/Features/Registration/CustomerLinkService.cs`, `App/Features/Registration/RegistrationService.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `Domain/Guests/Guest.cs`, `tests/.../IntegrationTests/Features/CustomerLinkServiceTests.cs` (фейковый `IQuickRestoClient`).
+- **Коммит:** `feat(registration): link guest to Quick Resto customer`
+- **Обратить внимание:** сохраняем `PendingLink` **до** вызова Quick Resto (ADR-008). Несколько клиентов → выбор + алерт. `QuickRestoException.Unavailable` → гость остаётся `PendingLink` с `next_link_attempt_at`, гостю — «Почти готово».
+
+### [ ] 8.3. Фоновое завершение регистраций
+- **Цель:** `PendingWorkJob` повторяет привязку с экспоненциальной паузой; «звонок» для мгновенного запуска; алерт после N попыток.
+- **Файлы:** `App/Features/PendingWork/PendingWorkJob.cs`, `App/Features/PendingWork/PendingWorkSignal.cs`, `App/Data/Migrations/*_AddGuestLinkAttempts.cs`, `App/Data/Configurations/GuestConfiguration.cs`, `Domain/Guests/Guest.cs`, `App/Program.cs`.
+- **Коммит:** `feat(registration): retry pending registrations in background`
+- **Обратить внимание:** каждая итерация — новый scope; исключение не убивает цикл. После успешной фоновой привязки сообщаем гостю «Готово, у вас N бонусов». `Channel<bool>` с `BoundedChannelFullMode.DropWrite` и ёмкостью 1.
+
+---
+
+## Этап 9. Баланс и синхронизация
+
+### [ ] 9.1. Экран баланса
+- **Цель:** главное меню (постоянная клавиатура) и «💰 Баланс»: из БД, дочитывание с таймаутом при устаревании.
+- **Файлы:** `App/Features/Balance/BalanceService.cs`, `App/Options/SyncOptions.cs`, `App/Telegram/Handlers/BalanceHandler.cs`, `App/Telegram/Screens/MenuScreen.cs`, `App/Telegram/Screens/BalanceScreen.cs`.
+- **Коммит:** `feat(balance): show bonus balance with cache refresh`
+- **Обратить внимание:** таймаут дочитывания — свой `CancellationTokenSource.CancelAfter`, связанный с токеном апдейта. Не успели — показываем кэш с «обновлено N мин назад». Формат чисел и дат — русская культура.
+
+### [ ] 9.2. Сущности чеков и бонусных операций
+- **Цель:** `Order`, `OrderItem`, `BonusOperation` + маппинг + миграция, строго по результатам спайка 7.0.
+- **Файлы:** `Domain/Orders/Order.cs`, `Domain/Orders/OrderItem.cs`, `Domain/Bonuses/BonusOperation.cs`, `Domain/Bonuses/BonusOperationKind.cs`, `App/Data/Configurations/*`, `App/Data/Migrations/*_AddOrdersAndBonusOperations.cs`.
+- **Коммит:** `feat(domain): add orders and bonus operations`
+- **Обратить внимание:** уникальные индексы по внешним id — основа upsert. Индексы `(guest_id, closed_at)` для правила «уснул» и `(guest_id, occurred_at desc)` для истории.
+
+### [ ] 9.3. Клиент: чеки и бонусные операции
+- **Цель:** `ListOrdersAsync(since, page)`, `ListBonusOperationsAsync(...)`, пагинация.
+- **Файлы:** `QuickResto/IQuickRestoClient.cs`, `QuickResto/QuickRestoClient.cs`, `QuickResto/Models/*`, тесты и фикстуры.
+- **Коммит:** `feat(quickresto): list orders and bonus operations`
+- **Обратить внимание:** пагинацию отдаём как `IAsyncEnumerable<T>`, чтобы вызывающий код не знал про страницы.
+
+### [ ] 9.4. Синхронизация чеков
+- **Цель:** `SyncJob` + `OrderSyncService`: курсор с перекрытием, upsert чеков гостей бота, пересчёт `daily_order_stats`.
+- **Файлы:** `App/Features/Sync/SyncJob.cs`, `App/Features/Sync/OrderSyncService.cs`, `App/Data/SyncCursor.cs`, `App/Data/DailyOrderStats.cs`, `App/Data/Configurations/*`, `App/Data/Migrations/*_AddSyncState.cs`, `tests/.../IntegrationTests/Features/OrderSyncServiceTests.cs`.
+- **Коммит:** `feat(sync): sync orders by cursor`
+- **Обратить внимание:** курсор двигаем только после коммита. Тест: повторная синхронизация того же окна не создаёт дублей и не меняет счётчики. Возвраты — по результатам спайка.
+
+### [ ] 9.5. Синхронизация операций и балансов
+- **Цель:** `BonusSyncService`: операции по курсору (или по гостям с новыми чеками) + балансы.
+- **Файлы:** `App/Features/Sync/BonusSyncService.cs`, `App/Features/Sync/SyncJob.cs`, `tests/.../IntegrationTests/Features/BonusSyncServiceTests.cs`.
+- **Коммит:** `feat(sync): sync bonus operations and balances`
+- **Обратить внимание:** если отдельной сущности операций нет — строим из полей чека (вариант из спайка). Ошибка по одному гостю не останавливает синхронизацию остальных.
+
+### [ ] 9.6. Подгрузка истории существующих клиентов
+- **Цель:** `PendingWorkJob` подгружает чеки и операции за `BackfillDays` для `Origin = Existing`.
+- **Файлы:** `App/Features/PendingWork/HistoryBackfillService.cs`, `App/Features/PendingWork/PendingWorkJob.cs`, `tests/...`.
+- **Коммит:** `feat(sync): backfill history for existing customers`
+- **Обратить внимание:** тот же upsert, что в синхронизации, — переиспользуем маппинг из `OrderSyncService`. `HistoryBackfilledAt` ставим только после успешного завершения.
+
+### [ ] 9.7. Экран операций
+- **Цель:** «📜 Операции»: последние 10, кнопка «Ещё» (пагинация через `callback_data`), пометка «история подгружается».
+- **Файлы:** `App/Features/History/HistoryService.cs`, `App/Telegram/Handlers/HistoryHandler.cs`, `App/Telegram/Screens/HistoryScreen.cs`.
+- **Коммит:** `feat(history): show bonus operations with paging`
+- **Обратить внимание:** keyset-пагинация (`occurred_at < :last`) вместо `OFFSET`. «Ещё» редактирует сообщение (`EditMessageText`), а не шлёт новое.
+
+---
+
+## Этап 10. Приватность
+
+### [ ] 10.1. Отписка `/stop` и настройки
+- **Цель:** экран «⚙️ Настройки» (подписка вкл/выкл, удаление); `/stop` отзывает согласие на рекламу немедленно; 403 при отправке → `BotBlockedAt`.
+- **Файлы:** `App/Features/Privacy/PrivacyService.cs`, `App/Telegram/Handlers/SettingsHandler.cs`, `App/Telegram/Screens/SettingsScreen.cs`, `Domain/Guests/Guest.cs`, `App/Telegram/TelegramSender.cs`.
+- **Коммит:** `feat(privacy): add settings screen and unsubscribe`
+- **Обратить внимание:** гость снова написал боту → снять `BotBlockedAt`.
+
+### [ ] 10.2. Удаление данных `/delete`
+- **Цель:** подтверждение кнопкой → каскадное удаление гостя.
+- **Файлы:** `App/Features/Privacy/PrivacyService.cs`, `App/Telegram/Handlers/SettingsHandler.cs`, `App/Telegram/Screens/SettingsScreen.cs`, `tests/.../IntegrationTests/Features/PrivacyServiceTests.cs`.
+- **Коммит:** `feat(privacy): delete guest data on request`
+- **Обратить внимание:** тест проверяет, что после удаления в БД не осталось строк гостя ни в одной таблице. Снятие скидки в Quick Resto добавим в 11.8, когда появятся предложения.
+
+---
+
+## Этап 11. Возврат гостей
+
+### [ ] 11.1. Правило «уснул»
+- **Цель:** `ChurnPolicy` — чистая функция с `ChurnAssessment` (результат + причина).
+- **Файлы:** `Domain/Loyalty/ChurnPolicy.cs`, `Domain/Loyalty/ChurnAssessment.cs`, `Domain/Loyalty/ChurnSettings.cs`, `tests/.../UnitTests/Domain/Loyalty/ChurnPolicyTests.cs`.
+- **Коммит:** `feat(domain): add churn policy`
+- **Обратить внимание:** самый важный по тестам шаг. Границы: ровно `MinVisits`, ровно порог дней, один визит, все визиты в один день, медиана чётного числа интервалов. Визит = день кофейни (Д-4).
+
+### [ ] 11.2. Любимый напиток
+- **Цель:** `FavoriteDishPolicy`.
+- **Файлы:** `Domain/Loyalty/FavoriteDishPolicy.cs`, `tests/.../UnitTests/Domain/Loyalty/FavoriteDishPolicyTests.cs`.
+- **Коммит:** `feat(domain): detect favorite dish`
+- **Обратить внимание:** ничья — по последней покупке. Нет позиций — нет предложения (или общее?) — **[Вопрос]** В-9.
+
+### [ ] 11.3. Сущность `Offer` и контрольная группа
+- **Цель:** машина состояний предложения (ADR-014), назначение контрольной группы (ADR-024).
+- **Файлы:** `Domain/Offers/Offer.cs`, `Domain/Offers/OfferStatus.cs`, `Domain/Loyalty/ControlGroupAssignment.cs`, `App/Data/Configurations/OfferConfiguration.cs`, `App/Data/Migrations/*_AddOffers.cs`, `tests/.../UnitTests/Domain/Offers/OfferTests.cs`.
+- **Коммит:** `feat(domain): add offer lifecycle and control group`
+- **Обратить внимание:** тесты на все допустимые и недопустимые переходы. Хэш для контрольной группы — стабильный (не `GetHashCode()`, он меняется между запусками).
+
+### [ ] 11.4. Каркас ежедневных задач
+- **Цель:** базовый класс `DailyJob`: проверка раз в минуту, время кофейни, `job_runs`.
+- **Файлы:** `App/Infrastructure/Scheduling/DailyJob.cs`, `App/Data/JobRun.cs`, `App/Data/Configurations/JobRunConfiguration.cs`, `App/Data/Migrations/*_AddJobRuns.cs`, `tests/.../UnitTests/Infrastructure/DailyJobScheduleTests.cs`.
+- **Коммит:** `feat(jobs): add daily schedule with run tracking`
+- **Обратить внимание:** логику «пора ли запускать» выносим в чистый метод — тестируется с `FakeTimeProvider` без ожидания. Запуск пропущен (сервер лежал) → запустить при подъёме.
+
+### [ ] 11.5. Клиент: группа клиентов
+- **Цель:** `AddCustomerToGroupAsync`, `RemoveCustomerFromGroupAsync`, `ListGroupMembersAsync`.
+- **Файлы:** `QuickResto/IQuickRestoClient.cs`, `QuickResto/QuickRestoClient.cs`, `QuickResto/Models/*`, тесты и фикстуры.
+- **Коммит:** `feat(quickresto): manage customer group membership`
+- **Обратить внимание:** операции должны быть идемпотентны: добавить уже добавленного — не ошибка. Если API этого не гарантирует — обеспечить в клиенте.
+
+### [ ] 11.6. Выдача предложений
+- **Цель:** `WinBackJob` + `OfferIssuer`: уснувшие → `Offer` (`Control` или `Created`) → скидка в Quick Resto → `DiscountActive`.
+- **Файлы:** `App/Features/WinBack/WinBackJob.cs`, `App/Features/WinBack/OfferIssuer.cs`, `App/Options/LoyaltyOptions.cs`, `tests/.../IntegrationTests/Features/OfferIssuerTests.cs`.
+- **Коммит:** `feat(winback): issue return offers`
+- **Обратить внимание:** выборка кандидатов одним запросом с визитами за 60 дней, а не N+1. Cooldown учитывает и контрольные предложения.
+
+### [ ] 11.7. Отправка предложений
+- **Цель:** `DiscountActive` → сообщение (вне тихих часов, с лимитом скорости) → `Sent`; кнопка «Не присылать предложения».
+- **Файлы:** `App/Features/WinBack/OfferSender.cs`, `App/Features/WinBack/WinBackJob.cs`, `App/Telegram/Screens/OfferScreen.cs`, `tests/...`.
+- **Коммит:** `feat(winback): send offer messages respecting quiet hours`
+- **Обратить внимание:** `BotBlocked` → `Cancelled` + снятие скидки. Порядок «отправить, затем закоммитить `Sent`» = at-least-once (ADR-014).
+
+### [ ] 11.8. Закрытие предложений и сверка группы
+- **Цель:** `OfferCloser`: погашенные/истёкшие/отменённые → убрать из группы → `Closed`; ежедневная сверка состава группы; снятие скидки при `/stop` и `/delete`.
+- **Файлы:** `App/Features/WinBack/OfferCloser.cs`, `App/Features/WinBack/DiscountGroupReconciler.cs`, `App/Features/WinBack/WinBackJob.cs`, `App/Features/Privacy/PrivacyService.cs`, `tests/...`.
+- **Коммит:** `feat(winback): close offers and reconcile discount group`
+- **Обратить внимание:** главная гарантия этапа — никто не остаётся в группе без активного предложения. Неудачное снятие → алерт. «Погашено» определяем по чеку с признаком скидки (по результатам спайка).
+
+### [ ] 11.9. Атрибуция возвращений
+- **Цель:** чек в течение `ReturnAttributionDays` после предложения (в том числе контрольного) → `ReturnedAt`, `ReturnOrderId`.
+- **Файлы:** `App/Features/WinBack/ReturnAttribution.cs`, `App/Features/WinBack/WinBackJob.cs`, `tests/...`.
+- **Коммит:** `feat(winback): attribute returns to offers`
+- **Обратить внимание:** одинаковая логика для обеих групп, иначе сравнение нечестное.
+
+---
+
+## Этап 12. Отчёт и мониторинг
+
+### [ ] 12.1. Еженедельный отчёт
+- **Цель:** `WeeklyReportJob` + `WeeklyReportBuilder`: метрики из раздела 11.5 `ARCHITECTURE.md`.
+- **Файлы:** `App/Features/Reports/WeeklyReportJob.cs`, `App/Features/Reports/WeeklyReportBuilder.cs`, `App/Features/Reports/WeeklyReport.cs`, `App/Options/ReportOptions.cs`, `App/Telegram/Screens/WeeklyReportScreen.cs`, `tests/...`.
+- **Коммит:** `feat(reports): send weekly report to owner`
+- **Обратить внимание:** расчёт метрик (чистый) отдельно от форматирования (экран) — так тестируется без Telegram. Недельные границы — по времени кофейни.
+
+### [ ] 12.2. Health checks синхронизации
+- **Цель:** `/health/ready` учитывает свежесть синхронизации и advisory lock.
+- **Файлы:** `App/Infrastructure/Health/SyncFreshnessHealthCheck.cs`, `App/Program.cs`.
+- **Коммит:** `feat: report sync freshness in readiness check`
+- **Обратить внимание:** liveness не должен зависеть от внешних систем, иначе оркестратор будет перезапускать здоровый процесс при сбое Quick Resto.
+
+### [ ] 12.3. Мониторинг и очистка
+- **Цель:** `HealthMonitorJob` (алерты: синхронизация застряла, задача не выполнилась, зависшие `PendingLink`) и `CleanupJob` (брошенные регистрации, ночное обновление балансов).
+- **Файлы:** `App/Features/Monitoring/HealthMonitorJob.cs`, `App/Features/Monitoring/CleanupJob.cs`, `App/Program.cs`, `tests/...`.
+- **Коммит:** `feat: add health monitor and cleanup jobs`
+- **Обратить внимание:** алерт «задача не выполнилась» сверяет `job_runs` с ожидаемым расписанием.
+
+---
+
+## Этап 13. Подготовка к запуску
+
+### [ ] 13.1. Трекер ошибок
+- **Цель:** Sentry SDK → GlitchTip (или Sentry SaaS) без ПДн (ADR-022).
+- **Файлы:** `App/Program.cs`, `App/Infrastructure/ErrorTracking/PiiScrubber.cs`, `App/appsettings.json`, `.env.example`, `Directory.Packages.props` (Sentry.AspNetCore, Sentry.Serilog), `docs/deployment.md`.
+- **Коммит:** `feat: report errors to tracker without personal data`
+- **Обратить внимание:** `SendDefaultPii = false`, `BeforeSend` вычищает телефоны регуляркой. Пустой DSN = трекер выключен (локально).
+
+### [ ] 13.2. Финальные юридические тексты и версии
+- **Цель:** заменить черновики текстами от юриста, обновить версии документов.
+- **Файлы:** `App/wwwroot/legal/*.html`, `App/appsettings.json` (`Documents`).
+- **Коммит:** `docs: publish final legal documents`
+- **Обратить внимание:** смена версии не требует повторного согласия от уже зарегистрированных, если юрист не скажет иначе.
+
+### [ ] 13.3. Чек-лист запуска
+- **Цель:** ручной сквозной сценарий на тестовом облаке + проверка бэкапа и восстановления + проверка алертов.
+- **Файлы:** `docs/manual-test.md`, `docs/launch-checklist.md`.
+- **Коммит:** `docs: add manual test plan and launch checklist`
+- **Обратить внимание:** восстановление из бэкапа реально выполнить на отдельной базе, а не «бэкапы же есть».
+
+---
+
+## Открытые вопросы к владельцу продукта
+
+Ответы нужны до указанного шага; до тех пор действует допущение.
+
+| # | Вопрос | Нужен до | Допущение сейчас |
+|---|--------|----------|------------------|
+| В-1 | В задаче упомянуты **уровни** лояльности. Они нужны? Если да — они настроены в Quick Resto или их придумываем мы? | этап 9 | уровней нет (Д-2) |
+| В-2 | Бот должен **сам начислять или списывать** бонусы (например, приветственный бонус) или только показывать? | этап 8 | только показывает (Д-1) |
+| В-3 | Нужен ли **приветственный бонус** за регистрацию и какой? | этап 8 | нет |
+| В-4 | Когда будет **доступ к тестовому облаку Quick Resto**? От него зависит этап 7 и всё после | шаг 7.0 | — |
+| В-5 | Трекер ошибок: **self-hosted GlitchTip** (ПДн не покидают РФ, +1 контейнер) или **Sentry SaaS** со скраббингом? | шаг 13.1 | GlitchTip |
+| В-6 | Если скидку группы нельзя ограничить одним напитком — **какой процент на весь чек** допустим? | шаг 11.6 | 30% на 7 дней |
+| В-7 | После `/delete` можно ли хранить **обезличенный** результат предложения для статистики? (вопрос к юристу) | шаг 10.2 | удаляем всё |
+| В-8 | Язык **сообщений коммитов**: английский (стандарт) или русский? | шаг 0.1 | английский (Д-7) |
+| В-9 | Что предлагать уснувшему гостю, **у которого нет явного любимого напитка**? | шаг 11.2 | скидка на любой напиток |
+| В-10 | Есть ли уже **серверы** (РФ и зарубежный для релея) и домен для `/legal`? | этап 5 | нет, этап 5 включает настройку |
+| В-11 | Кто получает **алерты** (служебный чат) и кто объединяет дубли клиентов в Quick Resto? | шаг 8.1 | владелец |
+| В-12 | Горизонт **второй кофейни**: в ближайшие 6 месяцев? Если да, дешевле заложить `cafe_id` сразу | этап 2 | нет (Д-3) |
