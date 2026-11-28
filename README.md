@@ -42,7 +42,7 @@ CoffeeLoyaltyBot/
 │   └── CoffeeLoyaltyBot.IntegrationTests/
 ├── deploy/relay/                     # Caddy-релей до Telegram Bot API
 ├── docs/                             # архитектура, ADR, roadmap, соглашения, заметки по API
-├── .claude/skills/                   # навыки Claude Code (grill-me)
+├── .claude/skills/                   # навыки Claude Code: next-step, check, add-migration и др.
 └── CLAUDE.md                         # правила работы для Claude Code
 ```
 
@@ -55,6 +55,7 @@ CoffeeLoyaltyBot/
 | [ROADMAP.md](docs/ROADMAP.md) | план разработки по коммитам и открытые вопросы |
 | [CONVENTIONS.md](docs/CONVENTIONS.md) | соглашения по коду и коммитам |
 | [GLOSSARY.md](docs/GLOSSARY.md) | термины предметной области |
+| [PROGRESS.md](docs/PROGRESS.md) | где остановилась разработка: текущий шаг и принятые решения |
 | [CLAUDE.md](CLAUDE.md) | правила работы для Claude Code: план → уточняющие вопросы → маленькие шаги → текст коммита |
 
 ## Локальный запуск
