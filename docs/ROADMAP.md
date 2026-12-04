@@ -85,11 +85,11 @@
 - **Коммит:** `feat(domain): add PhoneNumber value object with E.164 normalization`
 - **Обратить внимание:** убрать из `UnitTests.csproj` временный `--ignore-exit-code 8` (ADR-025) — теперь тесты есть. `sealed record` с приватным конструктором и `Parse`/`TryParse` (`readonly record struct` отвергнут: `default` дал бы невалидный номер); `ToString()` возвращает маску; текст `FormatException` без исходного номера. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
 
-### [ ] 1.2. Агрегат `Guest` и `Consent`
+### [x] 1.2. Агрегат `Guest` и `Consent`
 - **Цель:** гость с жизненным циклом (`AwaitingContact → PendingLink → Active`) и согласиями. Инварианты — в методах сущности.
 - **Файлы:** `Domain/Guests/Guest.cs`, `Domain/Guests/Consent.cs`, `Domain/Guests/GuestStatus.cs`, `Domain/Guests/GuestOrigin.cs`, `Domain/Guests/ConsentType.cs`, `tests/.../UnitTests/Domain/Guests/GuestTests.cs`.
 - **Коммит:** `feat(domain): add Guest aggregate with consents`
-- **Обратить внимание:** `private set`, приватный конструктор для EF, фабрика `Guest.StartRegistration(telegramUserId, firstName, pdConsentVersion, now)`. Методы получают `now` параметром. `CanReceiveMarketing()` — вычисляемое, не хранится. Недопустимый переход (например, `LinkToCustomer` у `AwaitingContact`) → `InvalidOperationException`. Сущности `Order`/`Offer` пока **не** создаём: появятся вместе с фичами (YAGNI).
+- **Обратить внимание:** `private set`, приватный конструктор для EF, фабрика `Guest.StartRegistration(telegramUserId, firstName, pdConsentVersion, now)`; переходы `SubmitContact(phone)` и `LinkToCustomer(customerId, origin)` (время им не нужно), согласия и блокировка получают `now` параметром. Повтор того же действия — no-op. Поля — только для регистрации (баланс, история, контрольная группа — в 9.1, 9.6, 11.3). `CanReceiveMarketing()` — вычисляемое, не хранится. Недопустимый переход (например, `LinkToCustomer` у `AwaitingContact`) → `InvalidOperationException`. Сущности `Order`/`Offer` пока **не** создаём: появятся вместе с фичами (YAGNI).
 
 ---
 
@@ -111,7 +111,7 @@
 - **Цель:** таблицы `guests` и `consents`.
 - **Файлы:** `App/Data/Configurations/GuestConfiguration.cs`, `App/Data/Configurations/ConsentConfiguration.cs`, `App/Data/AppDbContext.cs`, `App/Data/Migrations/*_InitialGuests.cs` (+ snapshot).
 - **Коммит:** `feat(data): map Guest and Consent, add initial migration`
-- **Обратить внимание:** уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки. Коллекция согласий через backing field. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
+- **Обратить внимание:** `Id` гостя и согласия генерирует приложение (`Guid.CreateVersion7`) → `ValueGeneratedNever()`; `Phone`, `Origin`, `QuickRestoCustomerId` — nullable; `FirstName` — `HasMaxLength(Guest.FirstNameMaxLength)`. уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки. Коллекция согласий через backing field. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
 
 ### [ ] 2.4. Миграции при старте и health check БД
 - **Цель:** приложение само приводит схему к актуальной; `/health/ready` проверяет БД.
@@ -287,7 +287,7 @@
 - **Цель:** `PendingWorkJob` повторяет привязку с экспоненциальной паузой; «звонок» для мгновенного запуска; алерт после N попыток.
 - **Файлы:** `App/Features/PendingWork/PendingWorkJob.cs`, `App/Features/PendingWork/PendingWorkSignal.cs`, `App/Data/Migrations/*_AddGuestLinkAttempts.cs`, `App/Data/Configurations/GuestConfiguration.cs`, `Domain/Guests/Guest.cs`, `App/Program.cs`.
 - **Коммит:** `feat(registration): retry pending registrations in background`
-- **Обратить внимание:** каждая итерация — новый scope; исключение не убивает цикл. После успешной фоновой привязки сообщаем гостю «Готово, у вас N бонусов». `Channel<bool>` с `BoundedChannelFullMode.DropWrite` и ёмкостью 1.
+- **Обратить внимание:** в `Guest` добавить поля попыток привязки (`LinkAttempts`, `NextLinkAttemptAt`) с методами и тестами. каждая итерация — новый scope; исключение не убивает цикл. После успешной фоновой привязки сообщаем гостю «Готово, у вас N бонусов». `Channel<bool>` с `BoundedChannelFullMode.DropWrite` и ёмкостью 1.
 
 ---
 
@@ -297,7 +297,7 @@
 - **Цель:** главное меню (постоянная клавиатура) и «💰 Баланс»: из БД, дочитывание с таймаутом при устаревании.
 - **Файлы:** `App/Features/Balance/BalanceService.cs`, `App/Options/SyncOptions.cs`, `App/Telegram/Handlers/BalanceHandler.cs`, `App/Telegram/Screens/MenuScreen.cs`, `App/Telegram/Screens/BalanceScreen.cs`.
 - **Коммит:** `feat(balance): show bonus balance with cache refresh`
-- **Обратить внимание:** таймаут дочитывания — свой `CancellationTokenSource.CancelAfter`, связанный с токеном апдейта. Не успели — показываем кэш с «обновлено N мин назад». Формат чисел и дат — русская культура.
+- **Обратить внимание:** в `Guest` добавить `BonusBalance` и `BalanceSyncedAt` (метод обновления баланса + тесты) и миграцию через навык `add-migration`. таймаут дочитывания — свой `CancellationTokenSource.CancelAfter`, связанный с токеном апдейта. Не успели — показываем кэш с «обновлено N мин назад». Формат чисел и дат — русская культура.
 
 ### [ ] 9.2. Сущности чеков и бонусных операций
 - **Цель:** `Order`, `OrderItem`, `BonusOperation` + маппинг + миграция, строго по результатам спайка 7.0.
@@ -327,7 +327,7 @@
 - **Цель:** `PendingWorkJob` подгружает чеки и операции за `BackfillDays` для `Origin = Existing`.
 - **Файлы:** `App/Features/PendingWork/HistoryBackfillService.cs`, `App/Features/PendingWork/PendingWorkJob.cs`, `tests/...`.
 - **Коммит:** `feat(sync): backfill history for existing customers`
-- **Обратить внимание:** тот же upsert, что в синхронизации, — переиспользуем маппинг из `OrderSyncService`. `HistoryBackfilledAt` ставим только после успешного завершения.
+- **Обратить внимание:** в `Guest` добавить `HistoryBackfilledAt` + миграцию. тот же upsert, что в синхронизации, — переиспользуем маппинг из `OrderSyncService`. `HistoryBackfilledAt` ставим только после успешного завершения.
 
 ### [ ] 9.7. Экран операций
 - **Цель:** «📜 Операции»: последние 10, кнопка «Ещё» (пагинация через `callback_data`), пометка «история подгружается».
@@ -371,7 +371,7 @@
 - **Цель:** машина состояний предложения (ADR-014), назначение контрольной группы (ADR-024).
 - **Файлы:** `Domain/Offers/Offer.cs`, `Domain/Offers/OfferStatus.cs`, `Domain/Loyalty/ControlGroupAssignment.cs`, `App/Data/Configurations/OfferConfiguration.cs`, `App/Data/Migrations/*_AddOffers.cs`, `tests/.../UnitTests/Domain/Offers/OfferTests.cs`.
 - **Коммит:** `feat(domain): add offer lifecycle and control group`
-- **Обратить внимание:** тесты на все допустимые и недопустимые переходы. Хэш для контрольной группы — стабильный (не `GetHashCode()`, он меняется между запусками).
+- **Обратить внимание:** в `Guest` добавить `IsInControlGroup` (назначается при регистрации) + миграцию. тесты на все допустимые и недопустимые переходы. Хэш для контрольной группы — стабильный (не `GetHashCode()`, он меняется между запусками).
 
 ### [ ] 11.4. Каркас ежедневных задач
 - **Цель:** базовый класс `DailyJob`: проверка раз в минуту, время кофейни, `job_runs`.

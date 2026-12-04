@@ -326,7 +326,7 @@ classDiagram
 
 | Сущность | Роль | Ключевые правила |
 |----------|------|------------------|
-| `Guest` | Гость, зарегистрированный в боте. Корень агрегата вместе с `Consent` | Один `TelegramUserId` — один гость; один `QuickRestoCustomerId` — один гость. Методы: `GrantConsent`, `RevokeMarketingConsent`, `LinkToCustomer`, `MarkBotBlocked`, `CanReceiveMarketing()` |
+| `Guest` | Гость, зарегистрированный в боте. Корень агрегата вместе с `Consent` | Один `TelegramUserId` — один гость; один `QuickRestoCustomerId` — один гость. Методы: `StartRegistration`, `SubmitContact`, `LinkToCustomer`, `GrantMarketingConsent`, `RevokeMarketingConsent`, `MarkBotBlocked`/`MarkBotUnblocked`, `HasActiveConsent`, `CanReceiveMarketing()`. Повтор того же действия — no-op, переход вне порядка — `InvalidOperationException`. Поля баланса, истории и контрольной группы добавляются вместе со своими фичами (шаги 9.1, 9.6, 11.3) |
 | `Consent` | Согласие на обработку ПДн или на рекламу, с версией текста | Не удаляется при отзыве: ставится `RevokedAt`. Повторное согласие — новая запись |
 | `Order` + `OrderItem` | Копия чека Quick Resto гостя бота | Уникален по `QuickRestoOrderId`; записывается upsert-ом. Возвраты и отмены — **[Проверить]** |
 | `BonusOperation` | Копия бонусной операции | Уникальна по `QuickRestoOperationId`. Если отдельной сущности в Quick Resto нет, строится из полей чека **[Проверить]** |

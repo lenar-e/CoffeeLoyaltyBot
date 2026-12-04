@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 1.2 — Агрегат `Guest` и `Consent`
+- **Шаг:** 2.1 — Локальный PostgreSQL
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 1.2 · `feat(domain): add Guest aggregate with consents`**
+  - Решения: поля `Guest` только для регистрации (Id, TelegramUserId, FirstName, Phone, QuickRestoCustomerId, Origin, Status, BotBlockedAt, CreatedAt, Consents); id — `Guid.CreateVersion7(now)`; `FirstName` обрезается от пробелов, не длиннее 64 символов (лимит Telegram); `SubmitContact(phone)` и `LinkToCustomer(customerId, origin)` без параметра времени; согласие на рекламу можно дать в любом статусе, слать рекламу — только `Active`; повтор того же действия — no-op, переход вне порядка — `InvalidOperationException` (правило добавлено в CONVENTIONS); отзыв ставит `RevokedAt`, повторное согласие — новая запись; `Consent` создаётся и отзывается только через `Guest` (`internal`); отложенные поля распределены по шагам 8.3, 9.1, 9.6, 11.3.
+  - Допущения: [Допущение] согласие на рекламу при уже активном — no-op даже при новой версии документа; обновление версии решим вместе с юристом (шаг 13.2).
+  - ADR: —
+  - Заметки: 47 тестов (26 новых); порча проверки статуса и проверки блокировки ловится тестами.
 - **2026-12-04 · 1.1 · `feat(domain): add PhoneNumber value object with E.164 normalization`**
   - Решения: libphonenumber-csharp 9.0.44 в Domain; принимаем любой валидный номер любой страны, без «+» — регион RU; `sealed record` с приватным конструктором, `Parse`/`TryParse`, `Value` в E.164; `FormatException` без исходного номера в тексте; `Masked()` оставляет код страны и последние 4 цифры (`+7******4567`); `ToString()` = маска, `DebuggerDisplay` показывает `Value`; приватное статическое поле тоже `_camelCase` (`_util`) по правилу `.editorconfig`; из UnitTests убран временный `--ignore-exit-code 8`.
   - Допущения: —
