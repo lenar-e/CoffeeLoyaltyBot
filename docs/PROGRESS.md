@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 1.1 — Value object `PhoneNumber`
+- **Шаг:** 1.2 — Агрегат `Guest` и `Consent`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 1.1 · `feat(domain): add PhoneNumber value object with E.164 normalization`**
+  - Решения: libphonenumber-csharp 9.0.44 в Domain; принимаем любой валидный номер любой страны, без «+» — регион RU; `sealed record` с приватным конструктором, `Parse`/`TryParse`, `Value` в E.164; `FormatException` без исходного номера в тексте; `Masked()` оставляет код страны и последние 4 цифры (`+7******4567`); `ToString()` = маска, `DebuggerDisplay` показывает `Value`; приватное статическое поле тоже `_camelCase` (`_util`) по правилу `.editorconfig`; из UnitTests убран временный `--ignore-exit-code 8`.
+  - Допущения: —
+  - ADR: —
+  - Заметки: 21 тест; порча кода (регион US) роняет 5 тестов — тесты проверены; в ARCHITECTURE исправлена сигнатура `FindCustomersByPhoneAsync` (строка E.164, QuickResto не ссылается на Domain).
 - **2026-12-04 · 0.6 · `ci: build and test on push and pull request`**
   - Решения: CI на push в `main`, PR и вручную, изменения только в `*.md` не запускают; `ubuntu-latest`, SDK из `global.json`; кэш NuGet через `actions/cache` (ключ — global.json, Directory.Packages.props, csproj, Directory.Build.props); restore → build Release `-warnaserror` → `dotnet format --verify-no-changes` → test; `permissions: contents: read`, `concurrency` с отменой устаревших прогонов, таймаут 15 мин; коммиты без `Co-Authored-By` — правило в CLAUDE.md и CONVENTIONS.
   - Допущения: —

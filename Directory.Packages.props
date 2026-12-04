@@ -8,6 +8,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
+  <!-- Domain -->
+  <ItemGroup>
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
+  </ItemGroup>
+
   <!-- Tests -->
   <ItemGroup>
     <PackageVersion Include="Shouldly" Version="4.3.0" />

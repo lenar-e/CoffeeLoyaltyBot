@@ -79,11 +79,11 @@
 
 ## Этап 1. Домен: гость
 
-### [ ] 1.1. Value object `PhoneNumber`
+### [x] 1.1. Value object `PhoneNumber`
 - **Цель:** единственный способ получить телефон в коде — разобрать и нормализовать в E.164. Ошибка здесь = дубли клиентов в Quick Resto.
-- **Файлы:** `Domain/Common/PhoneNumber.cs`, `Directory.Packages.props` (libphonenumber-csharp), `tests/.../UnitTests/Domain/Common/PhoneNumberTests.cs`.
+- **Файлы:** `Domain/Common/PhoneNumber.cs`, `Domain/CoffeeLoyaltyBot.Domain.csproj`, `Directory.Packages.props` (libphonenumber-csharp), `tests/.../UnitTests/Domain/Common/PhoneNumberTests.cs`, `tests/.../UnitTests/CoffeeLoyaltyBot.UnitTests.csproj` (убран `--ignore-exit-code 8`).
 - **Коммит:** `feat(domain): add PhoneNumber value object with E.164 normalization`
-- **Обратить внимание:** убрать из `UnitTests.csproj` временный `--ignore-exit-code 8` (ADR-025) — теперь тесты есть. `readonly record struct` или `sealed record` с приватным конструктором и `Parse`/`TryParse`. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
+- **Обратить внимание:** убрать из `UnitTests.csproj` временный `--ignore-exit-code 8` (ADR-025) — теперь тесты есть. `sealed record` с приватным конструктором и `Parse`/`TryParse` (`readonly record struct` отвергнут: `default` дал бы невалидный номер); `ToString()` возвращает маску; текст `FormatException` без исходного номера. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
 
 ### [ ] 1.2. Агрегат `Guest` и `Consent`
 - **Цель:** гость с жизненным циклом (`AwaitingContact → PendingLink → Active`) и согласиями. Инварианты — в методах сущности.

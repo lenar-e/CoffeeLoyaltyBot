@@ -333,7 +333,7 @@ classDiagram
 | `Offer` | Предложение за возвращение | Машина состояний, 4.3. У гостя не больше одного незакрытого предложения |
 
 **Value objects:**
-- `PhoneNumber` — номер в E.164. Создаётся только через `PhoneNumber.Parse` / `TryParse`, поэтому в коде не бывает «сырых» телефонов. Метод `Masked()` → `+7******4567` для логов.
+- `PhoneNumber` — номер в E.164 (`sealed record`). Создаётся только через `PhoneNumber.Parse` / `TryParse`, поэтому в коде не бывает «сырых» телефонов. Принимается любой валидный номер любой страны; номер без «+» считается российским. Метод `Masked()` → `+7******4567` для логов; `ToString()` тоже возвращает маску, полный номер — только явно через `Value`.
 
 **Чистые правила (domain services без состояния):**
 - `ChurnPolicy` — «уснул ли гость» по списку дат визитов, текущей дате и настройкам. Возвращает не `bool`, а `ChurnAssessment` с причиной: так проще тестировать и логировать, почему гостю отправили или не отправили предложение.
@@ -526,7 +526,7 @@ src/CoffeeLoyaltyBot.QuickResto/
 └── Models/                           # DTO запросов и ответов, 1:1 с API
 ```
 
-- **Публичный контракт — в наших терминах**, а не в терминах API: `FindCustomersByPhoneAsync(PhoneNumber)`, `CreateCustomerAsync(...)`, `GetBonusBalanceAsync(customerId)`, `ListOrdersAsync(since, page)`, `AddCustomerToGroupAsync(...)`. Как именно собирать `moduleName`/`className`/фильтры, знает только реализация.
+- **Публичный контракт — в наших терминах**, а не в терминах API: `FindCustomersByPhoneAsync(string e164Phone)` (проект `QuickResto` не ссылается на `Domain`, поэтому принимает строку `PhoneNumber.Value`), `CreateCustomerAsync(...)`, `GetBonusBalanceAsync(customerId)`, `ListOrdersAsync(since, page)`, `AddCustomerToGroupAsync(...)`. Как именно собирать `moduleName`/`className`/фильтры, знает только реализация.
 - **DTO не выходят за пределы проекта `QuickResto` дальше сервисов синхронизации.** Сервисы `App` сразу переводят их в доменные сущности. Если Quick Resto поменяет формат, правка останется в одном месте.
 - **Интерфейс `IQuickRestoClient`** нужен, чтобы в юнит-тестах сервисов подменить клиент фейком. Сам клиент тестируется интеграционными тестами с WireMock на записанных ответах.
 - **Типизированный `HttpClient`** через `IHttpClientFactory`: правильное переиспользование соединений и DNS, конвейер обработчиков.
