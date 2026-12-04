@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 2.2 — `AppDbContext`
+- **Шаг:** 2.3 — Маппинг `Guest` и первая миграция
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 2.2 · `feat(data): add AppDbContext with PostgreSQL`**
+  - Решения: регистрация в DI — методами-расширениями по областям (`AddDatabase`; правило в CONVENTIONS); `AppDbContext` — `sealed`, primary constructor, `ApplyConfigurationsFromAssembly`; `AddDbContext` (scoped, без пула) + `UseNpgsql` + `UseSnakeCaseNamingConvention`; нет строки подключения — исключение при старте с подсказкой; EF Core 10.x (11.x требует .NET 11); `Microsoft.EntityFrameworkCore.Design` с `PrivateAssets=all`; `dotnet-ef` 10.0.15 — локальный инструмент, манифест в корне (умолчание .NET 10); строка подключения локально — `dotnet user-secrets`.
+  - Допущения: —
+  - ADR: —
+  - Заметки: `dotnet ef dbcontext info` подключается к локальной БД; `user-secrets init` дописал `UserSecretsId` одной строкой с BOM — csproj переписан вручную; без строки подключения приложение падает с понятной ошибкой.
 - **2026-12-04 · 2.1 · `chore: add local PostgreSQL via docker compose`**
   - Решения: `postgres:17-alpine` — одна версия локально, в тестах и в проде; compose-проект `coffee-loyalty-bot`, именованный volume `postgres-data`, healthcheck `pg_isready`, порт `127.0.0.1:${POSTGRES_PORT:-5432}`, `restart: unless-stopped`; пароль обязателен (`${POSTGRES_PASSWORD:?...}`), имя БД и пользователь — со значениями по умолчанию; `.env` читает только compose, секреты приложения локально — `dotnet user-secrets` (README и ARCHITECTURE 10.1/10.4 исправлены, там ошибочно говорилось, что приложение читает `.env`).
   - Допущения: —

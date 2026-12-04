@@ -101,9 +101,9 @@
 - **Коммит:** `chore: add local PostgreSQL via docker compose`
 - **Обратить внимание:** `postgres:17-alpine` (одна версия везде), именованный volume для данных, healthcheck `pg_isready`, порт только на `127.0.0.1`. Пароль — из `.env` (`${POSTGRES_PASSWORD:?...}` падает с подсказкой, если не задан), не хардкодом в compose. `.env` читает только compose, приложение — нет.
 
-### [ ] 2.2. `AppDbContext`
+### [x] 2.2. `AppDbContext`
 - **Цель:** подключить EF Core + Npgsql, snake_case, строку подключения из конфигурации.
-- **Файлы:** `App/Data/AppDbContext.cs`, `App/Program.cs`, `Directory.Packages.props` (Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Microsoft.EntityFrameworkCore.Design), `.config/dotnet-tools.json` (dotnet-ef как локальный инструмент).
+- **Файлы:** `App/Data/AppDbContext.cs`, `App/Data/DataServiceCollectionExtensions.cs` (`AddDatabase`), `App/Program.cs`, `App/CoffeeLoyaltyBot.App.csproj` (пакеты, `UserSecretsId`), `Directory.Packages.props` (Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4, EFCore.NamingConventions 10.0.1, Microsoft.EntityFrameworkCore.Design 10.0.15 — EF Core 11 требует .NET 11), `dotnet-tools.json` в корне (dotnet-ef 10.0.15; в .NET 10 манифест по умолчанию создаётся в корне, а не в `.config/`), `README.md`.
 - **Коммит:** `feat(data): add AppDbContext with PostgreSQL`
 - **Обратить внимание:** `ApplyConfigurationsFromAssembly` — конфигурации подхватываются сами. `dotnet-ef` как локальный tool (`dotnet tool restore`), чтобы версия совпадала у всех. Строка подключения локально — через `dotnet user-secrets` (`dotnet user-secrets init` в App, ключ `ConnectionStrings:Postgres`, значения — из своего `.env`); `.env` приложение не читает.
 

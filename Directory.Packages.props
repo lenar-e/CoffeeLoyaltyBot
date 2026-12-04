@@ -13,6 +13,13 @@
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.44" />
   </ItemGroup>
 
+  <!-- Data: EF Core 10.x matches .NET 10 (EF Core 11 requires .NET 11) -->
+  <ItemGroup>
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
   <!-- Tests -->
   <ItemGroup>
     <PackageVersion Include="Shouldly" Version="4.3.0" />

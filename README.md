@@ -89,7 +89,19 @@ CoffeeLoyaltyBot/
 
    База слушает только `127.0.0.1:5432` (порт меняется через `POSTGRES_PORT`). Данные хранятся в Docker-томе `coffee-loyalty-bot_postgres-data` и переживают перезапуск контейнера. Полный сброс: `docker compose down -v`.
 
-3. Секреты приложения задаются через `dotnet user-secrets`: файл лежит вне репозитория. Строка подключения и остальные секреты появятся по мере разработки (шаги 2.2, 4.1, 7.1).
+3. Задайте секреты приложения через `dotnet user-secrets`: они хранятся вне репозитория, в `%APPDATA%\Microsoft\UserSecrets`. Строка подключения собирается из значений вашего `.env`:
+
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=coffee_loyalty;Username=app;Password=<POSTGRES_PASSWORD из .env>" --project src/CoffeeLoyaltyBot.App
+   ```
+
+   Без строки подключения приложение не стартует и подскажет, как её задать. Остальные секреты (токен бота, доступ к Quick Resto) появятся на шагах 4.1 и 7.1.
+
+   Инструменты (`dotnet ef`) ставятся из манифеста `dotnet-tools.json`:
+
+   ```powershell
+   dotnet tool restore
+   ```
 
    Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`.
 

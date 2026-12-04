@@ -43,6 +43,7 @@ tests/
 ```
 
 Правила:
+- **Регистрация в DI — методами-расширениями по областям** (`Data/DataServiceCollectionExtensions.AddDatabase`, позже `AddTelegram`, `AddQuickRestoClient`…). `Program.cs` остаётся коротким оглавлением. Обязательная настройка не найдена — исключение при старте с подсказкой, где её задать.
 - **Один публичный тип — один файл**, имя файла = имя типа. Исключение: маленькие связанные `record` результата сценария можно держать в одном файле (`RegistrationResult.cs` с вариантами).
 - **Namespace = путь к папке**: `CoffeeLoyaltyBot.App.Features.Registration`. File-scoped namespaces (`namespace X;`).
 - **Зависимости:** `Domain` ни от чего не зависит; `QuickResto` не знает про `Domain` и `App`; в `App` обработчики `Telegram/` вызывают `Features/`, но не `AppDbContext` и не `IQuickRestoClient` напрямую.

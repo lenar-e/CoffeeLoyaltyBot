@@ -1,7 +1,9 @@
+using CoffeeLoyaltyBot.App.Data;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

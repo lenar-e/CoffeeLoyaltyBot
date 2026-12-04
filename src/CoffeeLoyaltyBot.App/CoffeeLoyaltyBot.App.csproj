@@ -1,8 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Local secrets live outside the repo: %APPDATA%\Microsoft\UserSecrets\<id>\secrets.json -->
+    <UserSecretsId>7a5f2910-6187-47bd-b2d8-5357bb48c8d6</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\CoffeeLoyaltyBot.Domain\CoffeeLoyaltyBot.Domain.csproj" />
     <ProjectReference Include="..\CoffeeLoyaltyBot.QuickResto\CoffeeLoyaltyBot.QuickResto.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Design-time only (dotnet ef): not copied to the published app. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>
