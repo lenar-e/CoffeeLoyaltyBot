@@ -705,7 +705,7 @@ sequenceDiagram
 ## 10. Конфигурация и секреты
 
 ### 10.1. Где что хранится
-- **Секреты** (токен бота, строка подключения к БД, пароль API Quick Resto, DSN трекера ошибок) — переменные окружения: в панели Dokploy на сервере, в `.env` или `dotnet user-secrets` локально.
+- **Секреты** (токен бота, строка подключения к БД, пароль API Quick Resto, DSN трекера ошибок) — на сервере переменные окружения в панели Dokploy, локально — `dotnet user-secrets`. Файл `.env` читает только `docker compose` (пароль локального PostgreSQL), приложение его не читает.
 - **Несекретные настройки** (пороги, расписания, размер скидки) — `appsettings.json` в репозитории, перекрываются `appsettings.{Environment}.json` и переменными окружения (`Section__Key`).
 - В git нет секретов: `.env` и `appsettings.Development.json` в `.gitignore`, в репозитории — `.env.example` и `appsettings.Development.example.json`.
 
@@ -769,17 +769,16 @@ sequenceDiagram
 }
 ```
 
-### 10.4. Переменные окружения (`.env.example`)
+### 10.4. Секреты: где задаются
 
-```dotenv
-ASPNETCORE_ENVIRONMENT=Development
-ConnectionStrings__Postgres=Host=localhost;Port=5432;Database=coffee_loyalty;Username=app;Password=
-Telegram__BotToken=
-QuickResto__Layer=
-QuickResto__Login=
-QuickResto__Password=
-ErrorTracking__Dsn=
-```
+| Секрет | Локально (`dotnet user-secrets`) | На сервере (переменная окружения) |
+|--------|----------------------------------|-----------------------------------|
+| Строка подключения | `ConnectionStrings:Postgres` | `ConnectionStrings__Postgres` |
+| Токен бота | `Telegram:BotToken` | `Telegram__BotToken` |
+| Доступ к Quick Resto | `QuickResto:Layer`, `QuickResto:Login`, `QuickResto:Password` | `QuickResto__Layer`, `QuickResto__Login`, `QuickResto__Password` |
+| DSN трекера ошибок | `ErrorTracking:Dsn` | `ErrorTracking__Dsn` |
+
+`.env.example` описывает только локальный PostgreSQL для `docker compose`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`.
 
 ---
 

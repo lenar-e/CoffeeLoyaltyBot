@@ -69,34 +69,37 @@ CoffeeLoyaltyBot/
 
 ### Шаги
 
-1. Скопируйте пример переменных окружения и заполните секреты:
+1. Создайте `.env` для локального PostgreSQL и задайте в нём `POSTGRES_PASSWORD`:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-   | Переменная | Описание |
-   |------------|----------|
-   | `ConnectionStrings__Postgres` | Строка подключения к PostgreSQL |
-   | `Telegram__BotToken` | Токен бота |
-   | `QuickResto__Layer` / `__Login` / `__Password` | Доступ к API Quick Resto |
-   | `Sentry__Dsn` | DSN Sentry (необязательно локально) |
+   `.env` читает только `docker compose`. Приложение его **не** читает.
 
-   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`.
-
-2. Поднимите PostgreSQL:
+2. Поднимите PostgreSQL и дождитесь статуса `healthy`:
 
    ```powershell
    docker compose up -d
    ```
 
-3. Запустите приложение (миграции применяются при старте):
+   ```powershell
+   docker compose ps
+   ```
+
+   База слушает только `127.0.0.1:5432` (порт меняется через `POSTGRES_PORT`). Данные хранятся в Docker-томе `coffee-loyalty-bot_postgres-data` и переживают перезапуск контейнера. Полный сброс: `docker compose down -v`.
+
+3. Секреты приложения задаются через `dotnet user-secrets`: файл лежит вне репозитория. Строка подключения и остальные секреты появятся по мере разработки (шаги 2.2, 4.1, 7.1).
+
+   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`.
+
+4. Запустите приложение (миграции применяются при старте):
 
    ```powershell
    dotnet run --project src/CoffeeLoyaltyBot.App
    ```
 
-4. Тесты:
+5. Тесты:
 
    ```powershell
    dotnet test

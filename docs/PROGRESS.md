@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 2.1 — Локальный PostgreSQL
+- **Шаг:** 2.2 — `AppDbContext`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 2.1 · `chore: add local PostgreSQL via docker compose`**
+  - Решения: `postgres:17-alpine` — одна версия локально, в тестах и в проде; compose-проект `coffee-loyalty-bot`, именованный volume `postgres-data`, healthcheck `pg_isready`, порт `127.0.0.1:${POSTGRES_PORT:-5432}`, `restart: unless-stopped`; пароль обязателен (`${POSTGRES_PASSWORD:?...}`), имя БД и пользователь — со значениями по умолчанию; `.env` читает только compose, секреты приложения локально — `dotnet user-secrets` (README и ARCHITECTURE 10.1/10.4 исправлены, там ошибочно говорилось, что приложение читает `.env`).
+  - Допущения: —
+  - ADR: —
+  - Заметки: проверено — PostgreSQL 17.11 healthy, данные переживают перезапуск контейнера; локальный `.env` создан со случайным паролем (не в git).
 - **2026-12-04 · 1.2 · `feat(domain): add Guest aggregate with consents`**
   - Решения: поля `Guest` только для регистрации (Id, TelegramUserId, FirstName, Phone, QuickRestoCustomerId, Origin, Status, BotBlockedAt, CreatedAt, Consents); id — `Guid.CreateVersion7(now)`; `FirstName` обрезается от пробелов, не длиннее 64 символов (лимит Telegram); `SubmitContact(phone)` и `LinkToCustomer(customerId, origin)` без параметра времени; согласие на рекламу можно дать в любом статусе, слать рекламу — только `Active`; повтор того же действия — no-op, переход вне порядка — `InvalidOperationException` (правило добавлено в CONVENTIONS); отзыв ставит `RevokedAt`, повторное согласие — новая запись; `Consent` создаётся и отзывается только через `Guest` (`internal`); отложенные поля распределены по шагам 8.3, 9.1, 9.6, 11.3.
   - Допущения: [Допущение] согласие на рекламу при уже активном — no-op даже при новой версии документа; обновление версии решим вместе с юристом (шаг 13.2).

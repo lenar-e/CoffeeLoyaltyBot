@@ -95,17 +95,17 @@
 
 ## Этап 2. База данных
 
-### [ ] 2.1. Локальный PostgreSQL
+### [x] 2.1. Локальный PostgreSQL
 - **Цель:** база для разработки одной командой.
 - **Файлы:** `docker-compose.yml`, `.env.example`, `README.md` (раздел запуска).
 - **Коммит:** `chore: add local PostgreSQL via docker compose`
-- **Обратить внимание:** именованный volume для данных, healthcheck `pg_isready`, порт только на `127.0.0.1`. Пароль — из `.env`, не хардкодом в compose.
+- **Обратить внимание:** `postgres:17-alpine` (одна версия везде), именованный volume для данных, healthcheck `pg_isready`, порт только на `127.0.0.1`. Пароль — из `.env` (`${POSTGRES_PASSWORD:?...}` падает с подсказкой, если не задан), не хардкодом в compose. `.env` читает только compose, приложение — нет.
 
 ### [ ] 2.2. `AppDbContext`
 - **Цель:** подключить EF Core + Npgsql, snake_case, строку подключения из конфигурации.
 - **Файлы:** `App/Data/AppDbContext.cs`, `App/Program.cs`, `Directory.Packages.props` (Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Microsoft.EntityFrameworkCore.Design), `.config/dotnet-tools.json` (dotnet-ef как локальный инструмент).
 - **Коммит:** `feat(data): add AppDbContext with PostgreSQL`
-- **Обратить внимание:** `ApplyConfigurationsFromAssembly` — конфигурации подхватываются сами. `dotnet-ef` как локальный tool (`dotnet tool restore`), чтобы версия совпадала у всех. Строка подключения локально — через `dotnet user-secrets`.
+- **Обратить внимание:** `ApplyConfigurationsFromAssembly` — конфигурации подхватываются сами. `dotnet-ef` как локальный tool (`dotnet tool restore`), чтобы версия совпадала у всех. Строка подключения локально — через `dotnet user-secrets` (`dotnet user-secrets init` в App, ключ `ConnectionStrings:Postgres`, значения — из своего `.env`); `.env` приложение не читает.
 
 ### [ ] 2.3. Маппинг `Guest` и первая миграция
 - **Цель:** таблицы `guests` и `consents`.
