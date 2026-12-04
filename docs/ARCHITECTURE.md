@@ -924,7 +924,7 @@ GitHub (push в main)
 | Время | `TimeProvider` (+ `FakeTimeProvider` в тестах) | |
 | Логи | Serilog (Console sink, JSON formatter) | |
 | Ошибки | GlitchTip self-hosted (Sentry SDK) или Sentry SaaS без ПДн | ADR-022 |
-| Тесты | xUnit v3, Shouldly, WireMock.Net, Testcontainers.PostgreSql | ADR-023 |
+| Тесты | xUnit v3 на Microsoft Testing Platform, Shouldly, WireMock.Net, Testcontainers.PostgreSql | ADR-023, ADR-025 |
 | CI/CD | GitHub Actions → GHCR → Dokploy | |
 
 ---

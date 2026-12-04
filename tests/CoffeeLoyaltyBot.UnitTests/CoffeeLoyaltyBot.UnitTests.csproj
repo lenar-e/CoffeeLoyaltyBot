@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Exit code 8 = zero tests ran. Temporary until the first unit test (ROADMAP step 1.1). -->
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CoffeeLoyaltyBot.Domain\CoffeeLoyaltyBot.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CoffeeLoyaltyBot.App\CoffeeLoyaltyBot.App.csproj" />
+  </ItemGroup>
+
+</Project>

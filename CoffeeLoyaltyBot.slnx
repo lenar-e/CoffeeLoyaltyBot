@@ -7,5 +7,13 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CoffeeLoyaltyBot.App/CoffeeLoyaltyBot.App.csproj" />
+    <Project Path="src/CoffeeLoyaltyBot.Domain/CoffeeLoyaltyBot.Domain.csproj" />
+    <Project Path="src/CoffeeLoyaltyBot.QuickResto/CoffeeLoyaltyBot.QuickResto.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/.editorconfig" />
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/CoffeeLoyaltyBot.IntegrationTests/CoffeeLoyaltyBot.IntegrationTests.csproj" />
+    <Project Path="tests/CoffeeLoyaltyBot.UnitTests/CoffeeLoyaltyBot.UnitTests.csproj" />
   </Folder>
 </Solution>

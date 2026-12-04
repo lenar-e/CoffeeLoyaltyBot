@@ -63,11 +63,11 @@
 - **Коммит:** `build: add shared build settings and central package management`
 - **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей и `end_of_line = lf` (в пару к `.gitattributes` из шага 0.2: IDE сразу создаёт файлы с LF). Встроенные анализаторы `latest-recommended` + `EnforceCodeStyleInBuild`; чтобы правила именования (IDE1006) и неиспользуемые using (IDE0005) проверялись при сборке, нужны `dotnet_diagnostic.IDE1006.severity` и `GenerateDocumentationFile`.
 
-### [ ] 0.5. Проекты Domain, QuickResto и тестовые
+### [x] 0.5. Проекты Domain, QuickResto и тестовые
 - **Цель:** скелет всех проектов и ссылок между ними, чтобы правила зависимостей начали работать сразу.
-- **Файлы:** `Domain/CoffeeLoyaltyBot.Domain.csproj`, `QuickResto/CoffeeLoyaltyBot.QuickResto.csproj`, `tests/CoffeeLoyaltyBot.UnitTests/*.csproj`, `tests/CoffeeLoyaltyBot.IntegrationTests/*.csproj`, `CoffeeLoyaltyBot.slnx`, `Directory.Packages.props` (xUnit v3, Shouldly).
+- **Файлы:** `Domain/CoffeeLoyaltyBot.Domain.csproj`, `QuickResto/CoffeeLoyaltyBot.QuickResto.csproj`, `tests/CoffeeLoyaltyBot.UnitTests/*.csproj`, `tests/CoffeeLoyaltyBot.IntegrationTests/*.csproj`, `tests/Directory.Build.props` (общие настройки и пакеты тестов), `tests/.editorconfig`, `App/CoffeeLoyaltyBot.App.csproj` (ссылки на Domain и QuickResto), `global.json` (запуск тестов через Microsoft Testing Platform, ADR-025), `CoffeeLoyaltyBot.slnx`, `Directory.Packages.props` (xUnit v3, Shouldly).
 - **Коммит:** `chore: add domain, quick resto and test projects`
-- **Обратить внимание:** правило `.editorconfig` «async-методы с суффиксом `Async`» конфликтует с именами тестов `Method_Condition_ExpectedResult` — в `tests/.editorconfig` отключить его для тестов (и при необходимости CA-правила, неуместные в тестах). `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. Пустой проект без тестов — нормально.
+- **Обратить внимание:** правило `.editorconfig` «async-методы с суффиксом `Async`» конфликтует с именами тестов `Method_Condition_ExpectedResult` — в `tests/.editorconfig` отключить его для тестов (и при необходимости CA-правила, неуместные в тестах). `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. MTP считает «ноль тестов» ошибкой (код 8), поэтому в пустых тестовых проектах он временно игнорируется (`--ignore-exit-code 8`).
 
 ### [ ] 0.6. CI: сборка и тесты
 - **Цель:** каждый push и PR проверяется автоматически.
@@ -83,7 +83,7 @@
 - **Цель:** единственный способ получить телефон в коде — разобрать и нормализовать в E.164. Ошибка здесь = дубли клиентов в Quick Resto.
 - **Файлы:** `Domain/Common/PhoneNumber.cs`, `Directory.Packages.props` (libphonenumber-csharp), `tests/.../UnitTests/Domain/Common/PhoneNumberTests.cs`.
 - **Коммит:** `feat(domain): add PhoneNumber value object with E.164 normalization`
-- **Обратить внимание:** `readonly record struct` или `sealed record` с приватным конструктором и `Parse`/`TryParse`. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
+- **Обратить внимание:** убрать из `UnitTests.csproj` временный `--ignore-exit-code 8` (ADR-025) — теперь тесты есть. `readonly record struct` или `sealed record` с приватным конструктором и `Parse`/`TryParse`. Тесты: `+7 (999) 123-45-67`, `89991234567`, `79991234567`, `9991234567` → `+79991234567`; мусор → ошибка; `Masked()` → `+7******4567`. Регион по умолчанию — `RU`.
 
 ### [ ] 1.2. Агрегат `Guest` и `Consent`
 - **Цель:** гость с жизненным циклом (`AwaitingContact → PendingLink → Active`) и согласиями. Инварианты — в методах сущности.
@@ -123,7 +123,7 @@
 - **Цель:** инфраструктура тестов с реальной БД; первый тест — гость сохраняется и читается со всеми полями, уникальность `telegram_user_id` работает.
 - **Файлы:** `tests/.../IntegrationTests/Infrastructure/PostgresFixture.cs`, `tests/.../IntegrationTests/Data/GuestPersistenceTests.cs`, `Directory.Packages.props` (Testcontainers.PostgreSql).
 - **Коммит:** `test: add integration tests with Testcontainers PostgreSQL`
-- **Обратить внимание:** один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`.
+- **Обратить внимание:** убрать из `IntegrationTests.csproj` временный `--ignore-exit-code 8` (ADR-025). один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`.
 
 ---
 

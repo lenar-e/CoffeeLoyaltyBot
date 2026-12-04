@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 0.5 — Проекты Domain, QuickResto и тестовые
+- **Шаг:** 0.6 — CI: сборка и тесты
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 0.5 · `chore: add domain, quick resto and test projects`**
+  - Решения: проекты Domain и QuickResto без ссылок на другие проекты, App → Domain + QuickResto, UnitTests → Domain + App, IntegrationTests → App + QuickResto; тесты на Microsoft Testing Platform (сначала выбрали VSTest, пересмотрели после проверки — ADR-025); общие настройки и пакеты тестов (`xunit.v3`, `Shouldly`, global using `Xunit`/`Shouldly`) в `tests/Directory.Build.props`; правило суффикса `Async` отключено для тестов в `tests/.editorconfig`; код выхода 8 «ноль тестов» временно игнорируется (UnitTests до 1.1, IntegrationTests до 2.5).
+  - Допущения: —
+  - ADR: ADR-025.
+  - Заметки: версии пакетов на 2026-12-04 — xunit.v3 4.0.4, Shouldly 4.3.0; пробный async-тест без суффикса прошёл и под VSTest, и под MTP.
 - **2026-12-04 · 0.4 · `build: add shared build settings and central package management`**
   - Решения: общие свойства (`net10.0`, `LangVersion latest`, Nullable, ImplicitUsings) — в `Directory.Build.props`; только встроенные анализаторы, `AnalysisLevel latest-recommended` + `EnforceCodeStyleInBuild`; `TreatWarningsAsErrors` везде; `GenerateDocumentationFile` ради IDE0005, CS1591 подавлен; Central Package Management включён (пакетов пока нет); в `.editorconfig` ломают сборку file-scoped namespace, лишние using, фигурные скобки, модификаторы доступа, readonly-поля и именование (I-префикс, PascalCase, `_camelCase`, `Async`); `var` и выражения-члены — подсказки; CA1707 и CA2007 отключены; общие файлы показаны в Solution Items.
   - Допущения: [Допущение] lock-файлы NuGet (`packages.lock.json`) не включаем — версии уже зафиксированы в CPM.

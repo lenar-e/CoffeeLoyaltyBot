@@ -1,0 +1,4 @@
+# Test-specific overrides of the root .editorconfig.
+[*.cs]
+# Test names follow Method_Condition_ExpectedResult, also for async tests.
+dotnet_naming_rule.async_methods_end_with_async.severity = none
