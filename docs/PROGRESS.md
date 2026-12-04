@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 0.6 — CI: сборка и тесты
+- **Шаг:** 1.1 — Value object `PhoneNumber`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 0.6 · `ci: build and test on push and pull request`**
+  - Решения: CI на push в `main`, PR и вручную, изменения только в `*.md` не запускают; `ubuntu-latest`, SDK из `global.json`; кэш NuGet через `actions/cache` (ключ — global.json, Directory.Packages.props, csproj, Directory.Build.props); restore → build Release `-warnaserror` → `dotnet format --verify-no-changes` → test; `permissions: contents: read`, `concurrency` с отменой устаревших прогонов, таймаут 15 мин; коммиты без `Co-Authored-By` — правило в CLAUDE.md и CONVENTIONS.
+  - Допущения: —
+  - ADR: —
+  - Заметки: CI реально запустится после пуша; при защите ветки учесть `paths-ignore` (записано в шаг 5.3).
 - **2026-12-04 · 0.5 · `chore: add domain, quick resto and test projects`**
   - Решения: проекты Domain и QuickResto без ссылок на другие проекты, App → Domain + QuickResto, UnitTests → Domain + App, IntegrationTests → App + QuickResto; тесты на Microsoft Testing Platform (сначала выбрали VSTest, пересмотрели после проверки — ADR-025); общие настройки и пакеты тестов (`xunit.v3`, `Shouldly`, global using `Xunit`/`Shouldly`) в `tests/Directory.Build.props`; правило суффикса `Async` отключено для тестов в `tests/.editorconfig`; код выхода 8 «ноль тестов» временно игнорируется (UnitTests до 1.1, IntegrationTests до 2.5).
   - Допущения: —

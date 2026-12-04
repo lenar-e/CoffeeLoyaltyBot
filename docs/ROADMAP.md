@@ -69,11 +69,11 @@
 - **Коммит:** `chore: add domain, quick resto and test projects`
 - **Обратить внимание:** правило `.editorconfig` «async-методы с суффиксом `Async`» конфликтует с именами тестов `Method_Condition_ExpectedResult` — в `tests/.editorconfig` отключить его для тестов (и при необходимости CA-правила, неуместные в тестах). `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. MTP считает «ноль тестов» ошибкой (код 8), поэтому в пустых тестовых проектах он временно игнорируется (`--ignore-exit-code 8`).
 
-### [ ] 0.6. CI: сборка и тесты
+### [x] 0.6. CI: сборка и тесты
 - **Цель:** каждый push и PR проверяется автоматически.
 - **Файлы:** `.github/workflows/ci.yml`.
 - **Коммит:** `ci: build and test on push and pull request`
-- **Обратить внимание:** `actions/setup-dotnet` с `global-json-file`, кэш NuGet, `dotnet build --no-restore -warnaserror`, `dotnet test --no-build`. Docker на `ubuntu-latest` уже есть, понадобится для Testcontainers.
+- **Обратить внимание:** `actions/setup-dotnet` с `global-json-file`; кэш NuGet через `actions/cache` (встроенный кэш `setup-dotnet` требует lock-файлов); `dotnet build --no-restore -warnaserror`, `dotnet format --verify-no-changes`, `dotnet test --no-build` (MTP из `global.json`); триггеры — push в `main`, PR, ручной запуск, без изменений только в `*.md`; `permissions: contents: read`, отмена устаревших прогонов. Docker на `ubuntu-latest` уже есть, понадобится для Testcontainers.
 
 ---
 
@@ -197,7 +197,7 @@
 - **Цель:** сборка образа → GHCR → webhook Dokploy.
 - **Файлы:** `.github/workflows/deploy.yml`.
 - **Коммит:** `ci: publish image and trigger deployment`
-- **Обратить внимание:** тег образа = SHA коммита (+ `latest`), чтобы откатываться на конкретную версию. URL webhook — в GitHub Secrets. Деплой только после зелёных тестов (`needs:`).
+- **Обратить внимание:** тег образа = SHA коммита (+ `latest`), чтобы откатываться на конкретную версию. URL webhook — в GitHub Secrets. Деплой только после зелёных тестов (`needs:`). Если включите защиту ветки с обязательной проверкой CI, учтите `paths-ignore: **/*.md` в `ci.yml`: PR только с документацией будет ждать проверку, которая не запустится.
 
 ### [ ] 5.4. Инструкция по серверу
 - **Цель:** воспроизводимая настройка сервера: Dokploy, переменные, 1 реплика, Recreate, бэкапы.
