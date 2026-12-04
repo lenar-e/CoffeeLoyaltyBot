@@ -57,17 +57,17 @@
 - **Коммит:** `chore: create solution and web host`
 - **Обратить внимание:** `global.json` фиксирует версию SDK, чтобы у всех и в CI была одна. `.slnx` — новый XML-формат solution (по умолчанию в .NET 10), читается и мержится легче старого `.sln`. Начинаем с `WebApplication.CreateBuilder` — это даёт DI, конфигурацию, логирование и HTTP для `/health`.
 
-### [ ] 0.4. Общие настройки сборки
+### [x] 0.4. Общие настройки сборки
 - **Цель:** единые правила для всех проектов: target framework, nullable, анализаторы, предупреждения как ошибки, централизованные версии пакетов, стиль кода.
-- **Файлы:** `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `App/CoffeeLoyaltyBot.App.csproj` (убрать дублирующиеся свойства).
+- **Файлы:** `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `App/CoffeeLoyaltyBot.App.csproj` (убрать дублирующиеся свойства), `CoffeeLoyaltyBot.slnx` (общие файлы — в Solution Items).
 - **Коммит:** `build: add shared build settings and central package management`
-- **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей и `end_of_line = lf` (в пару к `.gitattributes` из шага 0.2: IDE сразу создаёт файлы с LF).
+- **Обратить внимание:** `Directory.Build.props` автоматически подключается ко всем `.csproj` ниже по дереву. `TreatWarningsAsErrors` с первого дня — потом включить его на живом проекте больно. В `.editorconfig` фиксируем file-scoped namespaces, `var`, `_camelCase` для полей и `end_of_line = lf` (в пару к `.gitattributes` из шага 0.2: IDE сразу создаёт файлы с LF). Встроенные анализаторы `latest-recommended` + `EnforceCodeStyleInBuild`; чтобы правила именования (IDE1006) и неиспользуемые using (IDE0005) проверялись при сборке, нужны `dotnet_diagnostic.IDE1006.severity` и `GenerateDocumentationFile`.
 
 ### [ ] 0.5. Проекты Domain, QuickResto и тестовые
 - **Цель:** скелет всех проектов и ссылок между ними, чтобы правила зависимостей начали работать сразу.
 - **Файлы:** `Domain/CoffeeLoyaltyBot.Domain.csproj`, `QuickResto/CoffeeLoyaltyBot.QuickResto.csproj`, `tests/CoffeeLoyaltyBot.UnitTests/*.csproj`, `tests/CoffeeLoyaltyBot.IntegrationTests/*.csproj`, `CoffeeLoyaltyBot.slnx`, `Directory.Packages.props` (xUnit v3, Shouldly).
 - **Коммит:** `chore: add domain, quick resto and test projects`
-- **Обратить внимание:** `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. Пустой проект без тестов — нормально.
+- **Обратить внимание:** правило `.editorconfig` «async-методы с суффиксом `Async`» конфликтует с именами тестов `Method_Condition_ExpectedResult` — в `tests/.editorconfig` отключить его для тестов (и при необходимости CA-правила, неуместные в тестах). `Domain` не ссылается ни на что, `App` → `Domain` + `QuickResto`. Проверьте, что `dotnet test` находит 0 тестов и завершается успешно. Пустой проект без тестов — нормально.
 
 ### [ ] 0.6. CI: сборка и тесты
 - **Цель:** каждый push и PR проверяется автоматически.

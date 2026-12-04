@@ -1,0 +1,14 @@
+<Project>
+
+  <!--
+    Central Package Management: NuGet package versions live only here.
+    In .csproj files use <PackageReference Include="Name" /> without a Version.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+</Project>

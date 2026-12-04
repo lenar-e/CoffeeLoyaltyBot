@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 0.4 — Общие настройки сборки
+- **Шаг:** 0.5 — Проекты Domain, QuickResto и тестовые
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-04 · 0.4 · `build: add shared build settings and central package management`**
+  - Решения: общие свойства (`net10.0`, `LangVersion latest`, Nullable, ImplicitUsings) — в `Directory.Build.props`; только встроенные анализаторы, `AnalysisLevel latest-recommended` + `EnforceCodeStyleInBuild`; `TreatWarningsAsErrors` везде; `GenerateDocumentationFile` ради IDE0005, CS1591 подавлен; Central Package Management включён (пакетов пока нет); в `.editorconfig` ломают сборку file-scoped namespace, лишние using, фигурные скобки, модификаторы доступа, readonly-поля и именование (I-префикс, PascalCase, `_camelCase`, `Async`); `var` и выражения-члены — подсказки; CA1707 и CA2007 отключены; общие файлы показаны в Solution Items.
+  - Допущения: [Допущение] lock-файлы NuGet (`packages.lock.json`) не включаем — версии уже зафиксированы в CPM.
+  - ADR: —
+  - Заметки: правила проверены пробным файлом (IDE0005, IDE0161, IDE1006, CA1822 ломают сборку); конфликт суффикса `Async` с именами тестов — в описании шага 0.5.
 - **2026-11-28 · 0.3 · `chore: create solution and web host`**
   - Решения: `global.json` — SDK 10.0.403 с `rollForward: latestFeature`; `.slnx` с папкой `src/`; проект из шаблона `dotnet new web`; `/health/live` на встроенных Health Checks без проверок (`Predicate = _ => false`), чтобы сбой БД или Quick Resto не перезапускал контейнер; локально только HTTP на 5080, без открытия браузера.
   - Допущения: —
