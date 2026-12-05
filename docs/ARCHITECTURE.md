@@ -714,10 +714,12 @@ sequenceDiagram
 
 ### 10.2. Типизированные настройки
 - Каждая секция — свой класс в `App/Options` (или в `QuickResto` для его настроек): `CafeOptions`, `TelegramOptions`, `QuickRestoOptions`, `LoyaltyOptions`, `SyncOptions`, `ReportOptions`.
-- Регистрация: `AddOptions<T>().BindConfiguration(T.SectionName).ValidateDataAnnotations().ValidateOnStart()`. Без обязательного значения приложение не стартует и пишет, чего не хватает.
+- Регистрация: `AddOptions<T>().BindConfiguration(T.SectionName).ValidateDataAnnotations().ValidateOnStart()` в `Options/OptionsServiceCollectionExtensions.AddAppOptions`; правила сложнее атрибутов — `.Validate(...)`. Без обязательного значения приложение не стартует и пишет, чего не хватает (код выхода 1).
 - Сервисы получают `IOptions<T>`. Горячая перезагрузка (`IOptionsMonitor`) не нужна: смена настроек — это редеплой.
 
 ### 10.3. `appsettings.json`
+
+Целевой вид секций. Поля вводятся вместе с фичами, которым они нужны; сейчас в `Cafe` есть только `TimeZone` (IANA, проверяется при старте).
 
 ```json
 {

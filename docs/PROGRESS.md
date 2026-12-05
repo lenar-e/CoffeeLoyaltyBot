@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 3.2 — Настройки кофейни с валидацией
+- **Шаг:** 3.3 — Время кофейни
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 3.2 · `feat: add validated cafe options`**
+  - Решения: `CafeOptions` — `sealed`, `SectionName = "Cafe"`, пока только `[Required] TimeZone` (остальные поля — с фичами); пояс пилотной кофейни — `Europe/Moscow` (IANA); проверка пояса — `.Validate(TryFindSystemTimeZoneById, "Cafe:TimeZone must be a known IANA time zone id...")`, пустое значение сообщает только `[Required]`; регистрация всех секций — `AddAppOptions` в `Options/OptionsServiceCollectionExtensions.cs`; `ValidateOnStart`.
+  - Допущения: —
+  - ADR: —
+  - Заметки: 4 unit-теста (65 всего), `ValidateOnStart` проверяется через `IStartupValidator`; вручную: пустой и ошибочный пояс — код выхода 1 и понятное сообщение (дважды: хост + наш `Fatal`); в ROADMAP 5.1 — chiseled-образ без tzdata не пройдёт валидацию, нужен `-extra`.
 - **2026-12-05 · исправление 3.1 · `fix(deps): use Serilog.AspNetCore 10.x matching .NET 10`**
   - Решения: Serilog.AspNetCore 11.0.1 → 10.0.0: 11.x поддерживает net10.0, но притягивает `Microsoft.Extensions.*` 11.0.0 (DI, Options, Logging, Configuration) поверх библиотек .NET 10; правило «пакеты под версию .NET — той же мажорной версии» добавлено в CONVENTIONS 11, проверка транзитивных версий — в навык `check`.
   - Допущения: —

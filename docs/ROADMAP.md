@@ -135,11 +135,11 @@
 - **Коммит:** `feat: add structured logging with Serilog`
 - **Обратить внимание:** bootstrap logger, чтобы ошибки при старте тоже попадали в лог. Понизить уровень `Microsoft.EntityFrameworkCore.Database.Command` (иначе SQL с параметрами-телефонами в логах) и `System.Net.Http.HttpClient`. `catch ... when (ex is not HostAbortedException)` — так `dotnet ef` останавливает приложение после сборки хоста, это не ошибка. Без `Destructure.ByTransforming<PhoneNumber>` запись `{@Phone}` выводит полный номер (поле `Value`) — проверено тестом. Запуск dll не из её папки — `appsettings.json` не найдётся, уровни не применятся (в контейнере рабочая папка — папка приложения).
 
-### [ ] 3.2. Настройки кофейни с валидацией
+### [x] 3.2. Настройки кофейни с валидацией
 - **Цель:** паттерн типизированных настроек на первой секции `Cafe` — дальше по образцу.
-- **Файлы:** `App/Options/CafeOptions.cs`, `App/Program.cs`, `App/appsettings.json`.
+- **Файлы:** `App/Options/CafeOptions.cs` (пока только `TimeZone`), `App/Options/OptionsServiceCollectionExtensions.cs` (`AddAppOptions`), `App/Program.cs`, `App/appsettings.json`, `tests/.../UnitTests/Options/OptionsServiceCollectionExtensionsTests.cs`, `docs/ARCHITECTURE.md` (10.2, 10.3), `docs/CONVENTIONS.md` (8).
 - **Коммит:** `feat: add validated cafe options`
-- **Обратить внимание:** `ValidateOnStart` — проверьте, что приложение падает с понятной ошибкой, если убрать `TimeZone`. Валидация таймзоны — `TimeZoneInfo.TryFindSystemTimeZoneById`.
+- **Обратить внимание:** `ValidateOnStart` — проверьте, что приложение падает с понятной ошибкой, если убрать `TimeZone`. Валидация таймзоны — `TimeZoneInfo.TryFindSystemTimeZoneById` в `.Validate(...)` рядом с `ValidateDataAnnotations`. В тестах `ValidateOnStart` проверяется через `IStartupValidator` — его вызывает хост перед стартом. Остальные поля `Cafe` (владелец, чат алертов, `LegalBaseUrl`) добавляются с фичами, которым они нужны.
 
 ### [ ] 3.3. Время кофейни
 - **Цель:** `TimeProvider` в DI и `CafeClock`: «сейчас по времени кофейни», «день кофейни», «тихие часы ли сейчас».
@@ -185,7 +185,7 @@
 - **Цель:** образ приложения.
 - **Файлы:** `Dockerfile`, `.dockerignore`.
 - **Коммит:** `build: add Dockerfile`
-- **Обратить внимание:** multi-stage (`sdk` → `aspnet` chiseled), сначала копируем `*.csproj` и `Directory.*.props` и делаем `restore` — слой кэшируется. Пользователь не root. Проверьте `docker build` и `docker run` локально.
+- **Обратить внимание:** multi-stage (`sdk` → `aspnet` chiseled), сначала копируем `*.csproj` и `Directory.*.props` и делаем `restore` — слой кэшируется. Пользователь не root. Проверьте `docker build` и `docker run` локально. **В обычном chiseled-образе нет tzdata** — `Cafe:TimeZone` не пройдёт валидацию и приложение не стартует: нужен вариант `-extra` (tzdata + ICU) или установка tzdata (шаг 3.2).
 
 ### [ ] 5.2. Релей к Telegram
 - **Цель:** конфигурация Caddy для зарубежного VPS.

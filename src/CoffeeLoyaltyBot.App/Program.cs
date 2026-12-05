@@ -1,6 +1,7 @@
 using System.Globalization;
 using CoffeeLoyaltyBot.App.Data;
 using CoffeeLoyaltyBot.App.Infrastructure;
+using CoffeeLoyaltyBot.App.Options;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -15,6 +16,7 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Services.AddSerilogLogging(builder.Environment);
+    builder.Services.AddAppOptions();
     builder.Services.AddDatabase(builder.Configuration);
 
     // Registered first: hosted services start in order, so the schema is current

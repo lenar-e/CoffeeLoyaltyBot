@@ -163,7 +163,8 @@ tests/
 ## 8. Конфигурация
 
 - Каждая секция — класс `<Name>Options` с `public const string SectionName = "<Name>";` и атрибутами валидации (`[Required]`, `[Range]`).
-- Регистрация: `AddOptions<T>().BindConfiguration(T.SectionName).ValidateDataAnnotations().ValidateOnStart()`.
+- Регистрация: `AddOptions<T>().BindConfiguration(T.SectionName).ValidateDataAnnotations().ValidateOnStart()` — все секции в одном месте, `Options/OptionsServiceCollectionExtensions.AddAppOptions`. Правило, которое атрибутом не выразить (существующий часовой пояс), — `.Validate(predicate, message)` рядом; сообщение называет ключ (`Cafe:TimeZone`) и пример правильного значения.
+- Поля секции вводятся вместе с фичей, которая их читает (YAGNI).
 - Секреты — только из переменных окружения или `user-secrets`. В `appsettings.json` для секретов нет даже пустых ключей.
 - Новая настройка → добавить в `appsettings.json` (если несекретная) или в `.env.example` (если секрет), и описать в `ARCHITECTURE.md` (раздел 10).
 
