@@ -129,11 +129,11 @@
 
 ## Этап 3. Сквозные вещи
 
-### [ ] 3.1. Структурированное логирование
+### [x] 3.1. Структурированное логирование
 - **Цель:** Serilog в stdout (JSON в Production), request logging, маскирование ПДн.
-- **Файлы:** `App/Program.cs`, `App/appsettings.json` (секция `Serilog`), `App/appsettings.Development.example.json`, `Directory.Packages.props` (Serilog.AspNetCore).
+- **Файлы:** `App/Infrastructure/LoggingExtensions.cs` (`AddSerilogLogging`, `MaskPersonalData`, уровни request logging), `App/Program.cs` (bootstrap-логгер, `try/catch/finally`, код выхода), `App/appsettings.json` (секция `Serilog` вместо `Logging`), `App/appsettings.Development.example.json`, `App/CoffeeLoyaltyBot.App.csproj`, `Directory.Packages.props` (Serilog.AspNetCore 11.0.1), `tests/.../UnitTests/Infrastructure/LoggingExtensionsTests.cs`, `README.md`, `docs/ARCHITECTURE.md` (11.1, 11.2).
 - **Коммит:** `feat: add structured logging with Serilog`
-- **Обратить внимание:** bootstrap logger, чтобы ошибки при старте тоже попадали в лог. Понизить уровень `Microsoft.EntityFrameworkCore.Database.Command` (иначе SQL с параметрами-телефонами в логах) и `System.Net.Http.HttpClient`.
+- **Обратить внимание:** bootstrap logger, чтобы ошибки при старте тоже попадали в лог. Понизить уровень `Microsoft.EntityFrameworkCore.Database.Command` (иначе SQL с параметрами-телефонами в логах) и `System.Net.Http.HttpClient`. `catch ... when (ex is not HostAbortedException)` — так `dotnet ef` останавливает приложение после сборки хоста, это не ошибка. Без `Destructure.ByTransforming<PhoneNumber>` запись `{@Phone}` выводит полный номер (поле `Value`) — проверено тестом. Запуск dll не из её папки — `appsettings.json` не найдётся, уровни не применятся (в контейнере рабочая папка — папка приложения).
 
 ### [ ] 3.2. Настройки кофейни с валидацией
 - **Цель:** паттерн типизированных настроек на первой секции `Cafe` — дальше по образцу.

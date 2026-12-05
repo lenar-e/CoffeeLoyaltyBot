@@ -1,28 +1,55 @@
+using System.Globalization;
 using CoffeeLoyaltyBot.App.Data;
 using CoffeeLoyaltyBot.App.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+// Bootstrap logger: records errors that happen before the configured logger exists
+// (missing connection string, unreachable database during migrations).
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console(formatProvider: CultureInfo.InvariantCulture)
+    .CreateBootstrapLogger();
 
-builder.Services.AddDatabase(builder.Configuration);
-
-// Registered first: hosted services start in order, so the schema is current
-// before anything else (the bot, background jobs) touches the database.
-builder.Services.AddHostedService<DatabaseMigrator>();
-
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>("database", tags: [HealthCheckTags.Ready]);
-
-var app = builder.Build();
-
-// Liveness: the process is up and serving HTTP. It deliberately runs no checks,
-// so an outage of the database or Quick Resto never makes the container restart.
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-
-// Readiness: the application can do its work. Runs only the checks tagged "ready".
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
+try
 {
-    Predicate = check => check.Tags.Contains(HealthCheckTags.Ready),
-});
+    var builder = WebApplication.CreateBuilder(args);
 
-app.Run();
+    builder.Services.AddSerilogLogging(builder.Environment);
+    builder.Services.AddDatabase(builder.Configuration);
+
+    // Registered first: hosted services start in order, so the schema is current
+    // before anything else (the bot, background jobs) touches the database.
+    builder.Services.AddHostedService<DatabaseMigrator>();
+
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<AppDbContext>("database", tags: [HealthCheckTags.Ready]);
+
+    var app = builder.Build();
+
+    app.UseSerilogRequestLoggingWithLevels();
+
+    // Liveness: the process is up and serving HTTP. It deliberately runs no checks,
+    // so an outage of the database or Quick Resto never makes the container restart.
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+
+    // Readiness: the application can do its work. Runs only the checks tagged "ready".
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains(HealthCheckTags.Ready),
+    });
+
+    await app.RunAsync();
+    return 0;
+}
+// HostAbortedException is how design-time tools (dotnet ef) stop the app after building it: not a failure.
+catch (Exception exception) when (exception is not HostAbortedException)
+{
+    Log.Fatal(exception, "Application terminated unexpectedly");
+
+    // A non-zero exit code lets the container restart policy react.
+    return 1;
+}
+finally
+{
+    await Log.CloseAndFlushAsync();
+}

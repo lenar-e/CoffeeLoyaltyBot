@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 3.1 — Структурированное логирование
+- **Шаг:** 3.2 — Настройки кофейни с валидацией
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 3.1 · `feat: add structured logging with Serilog`**
+  - Решения: Serilog.AspNetCore 11.0.1 (поддерживает net10.0); уровни — секция `Serilog` в appsettings (`ReadFrom.Configuration`), вывод и формат — в коде по окружению; Production — `RenderedCompactJsonFormatter`, иначе текст; EF Command и HttpClient — `Warning`; настройка в `Infrastructure/LoggingExtensions.cs` (`AddSerilogLogging`, `MaskPersonalData`, `UseSerilogRequestLoggingWithLevels`); request logging: успешные `/health/*` — Debug, `/health/*` с 5xx — Warning, исключение или 5xx — Error, остальное — Information; `PhoneNumber` маскируется при деструктуризации; bootstrap-логгер, `Log.Fatal` и код выхода 1 при сбое старта, `HostAbortedException` не считается сбоем; секция `Logging` удалена; `appsettings.Development.example.json` — `CoffeeLoyaltyBot` Debug и SQL EF Information.
+  - Допущения: —
+  - ADR: —
+  - Заметки: 8 новых unit-тестов (61 всего), порча маскирования ловится тестом; вручную проверены JSON в Production, текст в Development, Fatal без строки подключения (код 1), `dotnet ef` работает; при запуске dll не из её папки appsettings не находится; локальный `appsettings.Development.json` со старой секцией `Logging` теперь ни на что не влияет.
 - **2026-12-05 · 2.5 · `test: add integration tests with Testcontainers PostgreSQL`**
   - Решения: один контейнер `postgres:17-alpine` на сборку (assembly fixture xUnit v3), миграции через `MigrateAsync` один раз; очистка — свой `TRUNCATE ... CASCADE` по таблицам модели EF в начале каждого теста, без Respawn; параллельность в IntegrationTests отключена (`Parallelization(Mode = ParallelMode.None)`), UnitTests параллельны; тесты: все поля гостя и согласий, дубль `telegram_user_id` и `quick_resto_customer_id` (проверяются SqlState и имя индекса), два гостя без клиента, каскадное удаление согласий, `/health/ready` = 200 через `WebApplicationFactory` в окружении `Testing` (без user-secrets); настройка контекста вынесена в `DataServiceCollectionExtensions.ConfigureDbContext` — её используют `AddDatabase` и фикстура; убран `--ignore-exit-code 8`; Testcontainers.PostgreSql 4.17.0, Microsoft.AspNetCore.Mvc.Testing 10.0.15.
   - Допущения: —

@@ -103,7 +103,11 @@ CoffeeLoyaltyBot/
    dotnet tool restore
    ```
 
-   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`.
+   Несекретные настройки (пороги, расписания, размер скидки) — в `src/CoffeeLoyaltyBot.App/appsettings.json`. Локальные переопределения — в `appsettings.Development.json` (не в git); пример с подробными логами — `appsettings.Development.example.json`:
+
+   ```powershell
+   Copy-Item src/CoffeeLoyaltyBot.App/appsettings.Development.example.json src/CoffeeLoyaltyBot.App/appsettings.Development.json
+   ```
 
 4. Запустите приложение (миграции применяются при старте):
 

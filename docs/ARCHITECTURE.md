@@ -788,13 +788,15 @@ sequenceDiagram
 ## 11. Логирование и наблюдаемость
 
 ### 11.1. Логи
-- **Serilog**, структурированные логи в stdout (JSON в Production, читаемый текст в Development). Dokploy показывает stdout в панели.
+- **Serilog**, структурированные логи в stdout (JSON `RenderedCompactJsonFormatter` в Production, читаемый текст в остальных окружениях). Dokploy показывает stdout в панели. Уровни — в секции `Serilog` (`appsettings.json`, переопределяются переменными окружения `Serilog__MinimumLevel__...`), вывод — в коде (`Infrastructure/LoggingExtensions.cs`). Bootstrap-логгер ловит ошибки до старта хоста; при фатальной ошибке процесс завершается с кодом 1.
+- Одна строка лога на HTTP-запрос (`UseSerilogRequestLogging`): успешные `/health/*` — `Debug` (в Production не видны), `/health/*` с 5xx — `Warning`, исключение или 5xx на других путях — `Error`.
 - `ILogger<T>` в коде, шаблоны сообщений с именованными параметрами: `logger.LogInformation("Guest {GuestId} linked to customer {CustomerId}", ...)`, без интерполяции строк.
 - Уровни: `Information` — бизнес-события (зарегистрирован, предложение отправлено, синхронизация завершена: N чеков); `Warning` — ожидаемые сбои с повтором (Quick Resto недоступен); `Error` — сбой, требующий внимания; `Debug` — детали для локальной отладки.
 - Каждый апдейт и каждая итерация задачи логируются в scope с `UpdateId` / `JobName` + `RunId`. Так все строки одной операции связаны.
 
 ### 11.2. Персональные данные в логах
-- В логах **нет телефонов, имён, текстов сообщений и объектов `Update` целиком**. Только внутренние id (`GuestId`), `TelegramUserId` и маскированный телефон `PhoneNumber.Masked()`.
+- В логах **нет телефонов, имён, текстов сообщений и объектов `Update` целиком**. Только внутренние id (`GuestId`), `TelegramUserId` и маскированный телефон `PhoneNumber.Masked()`. Страховка: `PhoneNumber` маскируется и при деструктуризации `{@Phone}` (`LoggingExtensions.MaskPersonalData`).
+- SQL-логи EF (`Microsoft.EntityFrameworkCore.Database.Command`) и `System.Net.Http.HttpClient` — не ниже `Warning`; `EnableSensitiveDataLogging` не включаем: значения параметров (телефоны) в лог не попадают.
 - Логирование HTTP-тел запросов к Quick Resto выключено: там телефоны и имена.
 - Пароли и токены не попадают в логи никогда. Токен бота есть в URL запросов к Telegram, поэтому логирование URL HTTP-клиента Telegram тоже выключено.
 
