@@ -141,11 +141,11 @@
 - **Коммит:** `feat: add validated cafe options`
 - **Обратить внимание:** `ValidateOnStart` — проверьте, что приложение падает с понятной ошибкой, если убрать `TimeZone`. Валидация таймзоны — `TimeZoneInfo.TryFindSystemTimeZoneById` в `.Validate(...)` рядом с `ValidateDataAnnotations`. В тестах `ValidateOnStart` проверяется через `IStartupValidator` — его вызывает хост перед стартом. Остальные поля `Cafe` (владелец, чат алертов, `LegalBaseUrl`) добавляются с фичами, которым они нужны.
 
-### [ ] 3.3. Время кофейни
+### [x] 3.3. Время кофейни
 - **Цель:** `TimeProvider` в DI и `CafeClock`: «сейчас по времени кофейни», «день кофейни», «тихие часы ли сейчас».
-- **Файлы:** `App/Infrastructure/CafeClock.cs`, `App/Program.cs`, `tests/.../UnitTests/Infrastructure/CafeClockTests.cs`, `Directory.Packages.props` (Microsoft.Extensions.TimeProvider.Testing).
+- **Файлы:** `App/Infrastructure/CafeClock.cs` (`LocalNow`, `Today`, `ToCafeDate`, `IsQuietHours(start, end)`), `App/Infrastructure/TimeServiceCollectionExtensions.cs` (`AddCafeTime`), `App/Program.cs`, `tests/.../UnitTests/Infrastructure/CafeClockTests.cs`, `tests/.../UnitTests/CoffeeLoyaltyBot.UnitTests.csproj`, `Directory.Packages.props` (Microsoft.Extensions.TimeProvider.Testing 10.11.1), `docs/GLOSSARY.md`.
 - **Коммит:** `feat: add cafe clock based on TimeProvider`
-- **Обратить внимание:** тихие часы `21:00–09:00` переходят через полночь — классическая ошибка в сравнении. Тесты на 20:59, 21:00, 03:00, 08:59, 09:00.
+- **Обратить внимание:** тихие часы `21:00–09:00` переходят через полночь — классическая ошибка в сравнении. Тесты на 20:59, 21:00, 03:00, 08:59, 09:00. Интервал `[start, end)` через встроенный `TimeOnly.IsBetween` (умеет полночь), `start == end` — тихих часов нет. Границы — параметрами метода: настройки `QuietHoursStart/End` появятся в `LoyaltyOptions` на шаге 11.7.
 
 ---
 
@@ -393,9 +393,9 @@
 
 ### [ ] 11.7. Отправка предложений
 - **Цель:** `DiscountActive` → сообщение (вне тихих часов, с лимитом скорости) → `Sent`; кнопка «Не присылать предложения».
-- **Файлы:** `App/Features/WinBack/OfferSender.cs`, `App/Features/WinBack/WinBackJob.cs`, `App/Telegram/Screens/OfferScreen.cs`, `tests/...`.
+- **Файлы:** `App/Features/WinBack/OfferSender.cs`, `App/Features/WinBack/WinBackJob.cs`, `App/Telegram/Screens/OfferScreen.cs`, `App/Options/LoyaltyOptions.cs` (`QuietHoursStart`/`QuietHoursEnd`, формат `HH:mm`), `tests/...`.
 - **Коммит:** `feat(winback): send offer messages respecting quiet hours`
-- **Обратить внимание:** `BotBlocked` → `Cancelled` + снятие скидки. Порядок «отправить, затем закоммитить `Sent`» = at-least-once (ADR-014).
+- **Обратить внимание:** `BotBlocked` → `Cancelled` + снятие скидки. Порядок «отправить, затем закоммитить `Sent`» = at-least-once (ADR-014). Тихие часы — `CafeClock.IsQuietHours(options.QuietHoursStart, options.QuietHoursEnd)` (шаг 3.3).
 
 ### [ ] 11.8. Закрытие предложений и сверка группы
 - **Цель:** `OfferCloser`: погашенные/истёкшие/отменённые → убрать из группы → `Closed`; ежедневная сверка состава группы; снятие скидки при `/stop` и `/delete`.

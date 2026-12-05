@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 3.3 — Время кофейни
+- **Шаг:** 4.1 — Long polling через релей
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 3.3 · `feat: add cafe clock based on TimeProvider`**
+  - Решения: `TimeProvider.System` и `CafeClock` — singleton через `AddCafeTime` (`Infrastructure/TimeServiceCollectionExtensions.cs`); `CafeClock` — primary constructor (`TimeProvider`, `IOptions<CafeOptions>`), пояс находится один раз; API: `LocalNow` (`DateTimeOffset` со смещением кофейни), `Today`, `ToCafeDate(DateTimeOffset)`, `IsQuietHours(TimeOnly start, TimeOnly end)`; границы тихих часов — параметрами, настройки — в `LoyaltyOptions` на шаге 11.7; интервал `[start, end)` через `TimeOnly.IsBetween`, `start == end` — тихих часов нет; Microsoft.Extensions.TimeProvider.Testing 10.11.1 только в UnitTests.
+  - Допущения: —
+  - ADR: —
+  - Заметки: 21 новый тест (86 всего); наивное сравнение `start <= t && t < end` и дата по UTC ловятся тестами (9 падений при порче); транзитивных пакетов 11.x нет.
 - **2026-12-05 · 3.2 · `feat: add validated cafe options`**
   - Решения: `CafeOptions` — `sealed`, `SectionName = "Cafe"`, пока только `[Required] TimeZone` (остальные поля — с фичами); пояс пилотной кофейни — `Europe/Moscow` (IANA); проверка пояса — `.Validate(TryFindSystemTimeZoneById, "Cafe:TimeZone must be a known IANA time zone id...")`, пустое значение сообщает только `[Required]`; регистрация всех секций — `AddAppOptions` в `Options/OptionsServiceCollectionExtensions.cs`; `ValidateOnStart`.
   - Допущения: —

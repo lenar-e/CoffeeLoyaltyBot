@@ -17,6 +17,7 @@ try
 
     builder.Services.AddSerilogLogging(builder.Environment);
     builder.Services.AddAppOptions();
+    builder.Services.AddCafeTime();
     builder.Services.AddDatabase(builder.Configuration);
 
     // Registered first: hosted services start in order, so the schema is current
