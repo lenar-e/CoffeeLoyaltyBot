@@ -69,13 +69,13 @@ CoffeeLoyaltyBot/
 
 ### Шаги
 
-1. Создайте `.env` для локального PostgreSQL и задайте в нём `POSTGRES_PASSWORD`:
+1. Создайте `.env` — локальные настройки и секреты (файл в `.gitignore`) — и задайте в нём `POSTGRES_PASSWORD` и `Telegram__BotToken` (токен **тестового** бота от @BotFather):
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-   `.env` читает только `docker compose`. Приложение его **не** читает.
+   `.env` читает `docker compose` (переменные `POSTGRES_*`) и приложение в окружении Development (ADR-026). Имена — как у переменных окружения на сервере: `__` разделяет секции (`Telegram__BotToken` = `Telegram:BotToken`). Настоящие переменные окружения важнее `.env`; в Production файл не читается.
 
 2. Поднимите PostgreSQL и дождитесь статуса `healthy`:
 
@@ -89,13 +89,17 @@ CoffeeLoyaltyBot/
 
    База слушает только `127.0.0.1:5432` (порт меняется через `POSTGRES_PORT`). Данные хранятся в Docker-томе `coffee-loyalty-bot_postgres-data` и переживают перезапуск контейнера. Полный сброс: `docker compose down -v`.
 
-3. Задайте секреты приложения через `dotnet user-secrets`: они хранятся вне репозитория, в `%APPDATA%\Microsoft\UserSecrets`. Строка подключения собирается из значений вашего `.env`:
+3. Задайте строку подключения — строкой в `.env` или через `dotnet user-secrets` (хранятся вне репозитория, в `%APPDATA%\Microsoft\UserSecrets`; при совпадении важнее `.env`). Значения — из вашего `.env`:
+
+   ```
+   ConnectionStrings__Postgres=Host=localhost;Port=5432;Database=coffee_loyalty;Username=app;Password=<POSTGRES_PASSWORD>
+   ```
 
    ```powershell
    dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=coffee_loyalty;Username=app;Password=<POSTGRES_PASSWORD из .env>" --project src/CoffeeLoyaltyBot.App
    ```
 
-   Без строки подключения приложение не стартует и подскажет, как её задать. Остальные секреты (токен бота, доступ к Quick Resto) появятся на шагах 4.1 и 7.1.
+   Без строки подключения или токена бота приложение не стартует и подскажет, чего не хватает. Доступ к Quick Resto появится на шаге 7.1. Если `api.telegram.org` недоступен, задайте адрес релея: `Telegram__ApiBaseUrl=https://...` (ADR-016).
 
    Инструменты (`dotnet ef`) ставятся из манифеста `dotnet-tools.json`:
 

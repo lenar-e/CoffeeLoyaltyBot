@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 4.1 — Long polling через релей
+- **Шаг:** 4.2 — Роутер, `/start` и `/help`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 4.1 · `feat(telegram): receive updates via long polling`**
+  - Решения: свой цикл `getUpdates` вместо `ReceiveAsync` — `offset` сдвигается после обработки (at-least-once), запрашиваем только `message` и `callback_query`, накопленные за деплой апдейты обрабатываем; пауза при сбое запроса 5 с, удваивается до 1 мин, сбрасывается после успеха; каждый апдейт — в своём DI-scope и log scope `UpdateId`, в лог только тип и id; исключение обработки апдейта логируется, цикл продолжается, остановить его может только отмена при остановке (таймаут `HttpClient` — не отмена); `TelegramOptions`: `[Required]` `BotToken` с проверкой формата (сообщение без значения), необязательный `[Url] ApiBaseUrl`; `TelegramBotClient` — singleton, `SocketsHttpHandler.PooledConnectionLifetime` 5 мин, логирование HTTP этого клиента выключено (токен в URL); Telegram.Bot 22.10.5.1 (MIT, зависимости ниже .NET 10); в интеграционном тесте — фиктивный токен и удаление `TelegramPollingService` через `ConfigureTestServices`, флага `Telegram:Enabled` нет; приложение в Development читает `.env` из корня репозитория (свой провайдер, перед переменными окружения, пустые значения пропускаются, в Production не читается).
+  - Допущения: [Допущение] пауза при сбое `getUpdates` — 5 с с удвоением до 1 мин.
+  - ADR: ADR-026 (локальная конфигурация из `.env` в Development), ADR-021 помечен «дополнено».
+  - Заметки: 112 тестов (+47 вместе с переделанными тестами настроек); порча паузы и `offset` ловится тестами, 5 прогонов подряд стабильны; вручную: тестовый бот, токен из `.env`, сообщение с именем и телефоном → «Received update N of type Message», ни текста, ни токена в логе; токен через `user-secrets set` трижды попадал не в то хранилище — причина перехода на `.env`; тест «ядовитого» апдейта перенесён в 4.2.
 - **2026-12-05 · 3.3 · `feat: add cafe clock based on TimeProvider`**
   - Решения: `TimeProvider.System` и `CafeClock` — singleton через `AddCafeTime` (`Infrastructure/TimeServiceCollectionExtensions.cs`); `CafeClock` — primary constructor (`TimeProvider`, `IOptions<CafeOptions>`), пояс находится один раз; API: `LocalNow` (`DateTimeOffset` со смещением кофейни), `Today`, `ToCafeDate(DateTimeOffset)`, `IsQuietHours(TimeOnly start, TimeOnly end)`; границы тихих часов — параметрами, настройки — в `LoyaltyOptions` на шаге 11.7; интервал `[start, end)` через `TimeOnly.IsBetween`, `start == end` — тихих часов нет; Microsoft.Extensions.TimeProvider.Testing 10.11.1 только в UnitTests.
   - Допущения: —

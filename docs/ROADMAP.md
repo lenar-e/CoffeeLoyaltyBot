@@ -151,17 +151,17 @@
 
 ## Этап 4. Каркас бота
 
-### [ ] 4.1. Long polling через релей
+### [x] 4.1. Long polling через релей
 - **Цель:** бот получает апдейты и логирует их тип (без содержимого).
-- **Файлы:** `App/Options/TelegramOptions.cs`, `App/Telegram/TelegramPollingService.cs`, `App/Program.cs`, `Directory.Packages.props` (Telegram.Bot), `.env.example`.
+- **Файлы:** `App/Options/TelegramOptions.cs`, `App/Options/OptionsServiceCollectionExtensions.cs`, `App/Telegram/TelegramPollingService.cs` (свой цикл `getUpdates`), `App/Telegram/TelegramServiceCollectionExtensions.cs` (`AddTelegram`), `App/Infrastructure/Configuration/DotEnv*.cs` (чтение `.env` в Development, ADR-026), `App/Program.cs`, `App/appsettings.json`, `App/CoffeeLoyaltyBot.App.csproj`, `Directory.Packages.props` (Telegram.Bot 22.10.5.1), `.env.example`, тесты (`UnitTests/Telegram/*`, `UnitTests/Infrastructure/Configuration/*`, `UnitTests/CapturingLogger.cs`, `UnitTests/Options/*`, `IntegrationTests/HealthEndpointsTests.cs`, `IntegrationTests/Infrastructure/ServiceCollectionTestExtensions.cs`), `docs/DECISIONS.md` (ADR-026), `README.md`, `docs/ARCHITECTURE.md` (6.1, 10.1, 10.4), `docs/CONVENTIONS.md` (8), `CLAUDE.md`.
 - **Коммит:** `feat(telegram): receive updates via long polling`
-- **Обратить внимание:** `TelegramBotClient` с `baseUrl` из настроек (локально можно напрямую, если есть доступ). Каждый апдейт — в своём `IServiceScope`. Исключение в обработке одного апдейта не должно останавливать polling. Токен бота — секрет.
+- **Обратить внимание:** `TelegramBotClient` с `baseUrl` из настроек (локально можно напрямую, если есть доступ). Каждый апдейт — в своём `IServiceScope`. Исключение в обработке одного апдейта не должно останавливать polling. Токен бота — секрет. Таймаут `HttpClient` — тоже `OperationCanceledException`: останавливает цикл только отмена при остановке приложения. Интеграционный тест убирает `TelegramPollingService` через `ConfigureTestServices`, чтобы не ходить в Telegram. Локально токен — в `.env` (`Telegram__BotToken`, ADR-026).
 
 ### [ ] 4.2. Роутер, `/start` и `/help`
 - **Цель:** маршрутизация апдейтов по обработчикам; экраны и тексты отдельно от логики.
 - **Файлы:** `App/Telegram/UpdateRouter.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/HelpHandler.cs`, `App/Telegram/Screens/HelpScreen.cs`, `App/Telegram/CallbackData.cs`.
 - **Коммит:** `feat(telegram): route updates and add help screen`
-- **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. `callback_data` ≤ 64 байт — константы в `CallbackData`.
+- **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. `callback_data` ≤ 64 байт — константы в `CallbackData`. Роутер вызывается из `TelegramPollingService.ProcessUpdateAsync` (scope уже создаётся там). Здесь же — тест «ядовитый апдейт не останавливает остальные»: обработчик бросает исключение на одном апдейте, следующий обрабатывается (перенесено из 4.1, где обрабатывать было нечему).
 
 ### [ ] 4.3. Защита от второго экземпляра
 - **Цель:** при старте взять `pg_try_advisory_lock`; без него не запускать миграции, бота и задачи (ADR-010).

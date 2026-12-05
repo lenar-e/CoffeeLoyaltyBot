@@ -18,6 +18,11 @@ public static class OptionsServiceCollectionExtensions
                 + "for example Europe/Moscow.")
             .ValidateOnStart();
 
+        services.AddOptions<TelegramOptions>()
+            .BindConfiguration(TelegramOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         return services;
     }
 

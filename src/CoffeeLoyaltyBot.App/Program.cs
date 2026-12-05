@@ -1,7 +1,9 @@
 using System.Globalization;
 using CoffeeLoyaltyBot.App.Data;
 using CoffeeLoyaltyBot.App.Infrastructure;
+using CoffeeLoyaltyBot.App.Infrastructure.Configuration;
 using CoffeeLoyaltyBot.App.Options;
+using CoffeeLoyaltyBot.App.Telegram;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -15,6 +17,9 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
+    // Before anything reads the configuration (AddDatabase reads the connection string right away).
+    builder.AddDotEnvInDevelopment();
+
     builder.Services.AddSerilogLogging(builder.Environment);
     builder.Services.AddAppOptions();
     builder.Services.AddCafeTime();
@@ -23,6 +28,7 @@ try
     // Registered first: hosted services start in order, so the schema is current
     // before anything else (the bot, background jobs) touches the database.
     builder.Services.AddHostedService<DatabaseMigrator>();
+    builder.Services.AddTelegram();
 
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AppDbContext>("database", tags: [HealthCheckTags.Ready]);

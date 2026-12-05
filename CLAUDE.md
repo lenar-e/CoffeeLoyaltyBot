@@ -81,7 +81,7 @@ tests/CoffeeLoyaltyBot.IntegrationTests/  PostgreSQL (Testcontainers), Quick Res
 - Async-методы с суффиксом `Async` и `CancellationToken` последним параметром.
 - EF: Fluent API в `Data/Configurations`, `snake_case` в БД, enum строками, деньги `decimal(12,2)`, время `timestamptz` UTC.
 - Версии пакетов — только в `Directory.Packages.props`.
-- **ПДн не логируем**: ни телефонов (только `PhoneNumber.Masked()`), ни имён, ни объектов `Update`. Секреты — только в переменных окружения / user-secrets.
+- **ПДн не логируем**: ни телефонов (только `PhoneNumber.Masked()`), ни имён, ни объектов `Update`. Секреты — только в переменных окружения, локально — в `.env` (не в git, читается в Development) или user-secrets.
 - Тесты: xUnit v3 + Shouldly, имя `Method_Condition_ExpectedResult`, Arrange/Act/Assert; сервисы с БД — на реальном PostgreSQL, не InMemory.
 
 ## Команды

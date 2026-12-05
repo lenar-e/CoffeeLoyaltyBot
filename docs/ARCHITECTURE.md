@@ -427,7 +427,7 @@ PostgreSQL, EF Core + Npgsql, миграции EF Core. В базе только
 ## 6. Интеграция с Telegram
 
 ### 6.1. Транспорт
-- Библиотека `Telegram.Bot`, режим **long polling**, `TelegramPollingService : BackgroundService`.
+- Библиотека `Telegram.Bot`, режим **long polling**, `TelegramPollingService : BackgroundService` — свой цикл `getUpdates`: запрашиваем только `message` и `callback_query`; `offset` сдвигается после обработки апдейта (at-least-once); при сбое запроса пауза 5 с, удваивается до 1 мин. `TelegramBotClient` — singleton с `SocketsHttpHandler.PooledConnectionLifetime`; логирование HTTP-запросов этого клиента выключено (токен в URL).
 - Базовый адрес API — релей за рубежом (`Telegram:ApiBaseUrl`), потому что api.telegram.org недоступен из российских дата-центров (ADR-016).
 - Апдейты обрабатываются **последовательно**. При ожидаемой нагрузке (единицы апдейтов в минуту) этого хватает с запасом, а заодно нет гонок вроде двух одновременных регистраций одного гостя двойным нажатием.
 - Каждый апдейт обрабатывается в **отдельном DI-scope**: свой `AppDbContext`, своя транзакция.
@@ -708,7 +708,7 @@ sequenceDiagram
 ## 10. Конфигурация и секреты
 
 ### 10.1. Где что хранится
-- **Секреты** (токен бота, строка подключения к БД, пароль API Quick Resto, DSN трекера ошибок) — на сервере переменные окружения в панели Dokploy, локально — `dotnet user-secrets`. Файл `.env` читает только `docker compose` (пароль локального PostgreSQL), приложение его не читает.
+- **Секреты** (токен бота, строка подключения к БД, пароль API Quick Resto, DSN трекера ошибок) — на сервере переменные окружения в панели Dokploy, локально — файл `.env` в корне репозитория (его читают `docker compose` и приложение в Development, ADR-026) или `dotnet user-secrets`. Порядок источников: `appsettings.json` → `appsettings.{Env}.json` → user-secrets → `.env` (только Development) → переменные окружения.
 - **Несекретные настройки** (пороги, расписания, размер скидки) — `appsettings.json` в репозитории, перекрываются `appsettings.{Environment}.json` и переменными окружения (`Section__Key`).
 - В git нет секретов: `.env` и `appsettings.Development.json` в `.gitignore`, в репозитории — `.env.example` и `appsettings.Development.example.json`.
 
@@ -776,14 +776,14 @@ sequenceDiagram
 
 ### 10.4. Секреты: где задаются
 
-| Секрет | Локально (`dotnet user-secrets`) | На сервере (переменная окружения) |
+| Секрет | Локально (`.env` — имя как на сервере; или `dotnet user-secrets`) | На сервере (переменная окружения) |
 |--------|----------------------------------|-----------------------------------|
 | Строка подключения | `ConnectionStrings:Postgres` | `ConnectionStrings__Postgres` |
-| Токен бота | `Telegram:BotToken` | `Telegram__BotToken` |
+| Токен бота (локально — тестовый бот) | `Telegram:BotToken` | `Telegram__BotToken` |
 | Доступ к Quick Resto | `QuickResto:Layer`, `QuickResto:Login`, `QuickResto:Password` | `QuickResto__Layer`, `QuickResto__Login`, `QuickResto__Password` |
 | DSN трекера ошибок | `ErrorTracking:Dsn` | `ErrorTracking__Dsn` |
 
-`.env.example` описывает только локальный PostgreSQL для `docker compose`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`.
+`.env.example` описывает все локальные ключи: PostgreSQL для `docker compose` (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`) и секреты приложения (`Telegram__BotToken`, далее — по мере появления). Пустые значения в `.env` приложение пропускает. Несекретный `Telegram:ApiBaseUrl` (адрес релея, ADR-016) — в `appsettings.json`, по умолчанию не задан (официальный API).
 
 ---
 
