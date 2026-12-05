@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 2.5 — Интеграционные тесты на PostgreSQL
+- **Шаг:** 3.1 — Структурированное логирование
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 2.5 · `test: add integration tests with Testcontainers PostgreSQL`**
+  - Решения: один контейнер `postgres:17-alpine` на сборку (assembly fixture xUnit v3), миграции через `MigrateAsync` один раз; очистка — свой `TRUNCATE ... CASCADE` по таблицам модели EF в начале каждого теста, без Respawn; параллельность в IntegrationTests отключена (`Parallelization(Mode = ParallelMode.None)`), UnitTests параллельны; тесты: все поля гостя и согласий, дубль `telegram_user_id` и `quick_resto_customer_id` (проверяются SqlState и имя индекса), два гостя без клиента, каскадное удаление согласий, `/health/ready` = 200 через `WebApplicationFactory` в окружении `Testing` (без user-secrets); настройка контекста вынесена в `DataServiceCollectionExtensions.ConfigureDbContext` — её используют `AddDatabase` и фикстура; убран `--ignore-exit-code 8`; Testcontainers.PostgreSql 4.17.0, Microsoft.AspNetCore.Mvc.Testing 10.0.15.
+  - Допущения: —
+  - ADR: —
+  - Заметки: `DbContextOptions`, полученные из DI, ссылаются на scope, из которого их взяли, — после его закрытия падают с `ObjectDisposedException`; `Program` в .NET 10 публичный без `public partial class Program`; порча миграции (уникальность, каскад) ловится тестами; 53 теста (6 новых).
 - **2026-12-05 · 2.4 · `feat(data): apply migrations on startup and add database health check`**
   - Решения: `DatabaseMigrator` — `IHostedService`, регистрируется первым, в своём scope вызывает `MigrateAsync` и логирует применённые миграции; health check БД — `AddDbContextCheck<AppDbContext>` (официальный пакет Microsoft 10.0.15) с тегом `ready`, константа `HealthCheckTags.Ready`; `/health/ready` выполняет только checks с этим тегом, `/health/live` по-прежнему без проверок; БД недоступна при старте — одна попытка, хост падает, перезапуск — restart-политика контейнера; CA1848 и CA1873 отключены (логи — обычные `logger.LogX`, CONVENTIONS 6); тестов в шаге нет, тест старта и `/health/ready` — в шаге 2.5.
   - Допущения: —

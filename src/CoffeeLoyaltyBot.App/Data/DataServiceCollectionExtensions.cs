@@ -19,8 +19,15 @@ public static class DataServiceCollectionExtensions
                 + "--project src/CoffeeLoyaltyBot.App. On the server: ConnectionStrings__Postgres.");
         }
 
-        return services.AddDbContext<AppDbContext>(options => options
-            .UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());
+        return services.AddDbContext<AppDbContext>(options => ConfigureDbContext(options, connectionString));
     }
+
+    /// <summary>
+    /// PostgreSQL with snake_case names. Shared by <see cref="AddDatabase"/> and the integration tests,
+    /// so the tests use exactly the production configuration.
+    /// </summary>
+    public static DbContextOptionsBuilder ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention();
 }

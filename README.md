@@ -111,7 +111,7 @@ CoffeeLoyaltyBot/
    dotnet run --project src/CoffeeLoyaltyBot.App
    ```
 
-5. Тесты:
+5. Тесты (интеграционные сами поднимают PostgreSQL в контейнере — нужен запущенный Docker; `docker compose` для них не нужен):
 
    ```powershell
    dotnet test

@@ -119,11 +119,11 @@
 - **Коммит:** `feat(data): apply migrations on startup and add database health check`
 - **Обратить внимание:** `IHostedService.StartAsync` выполняется до старта остальных фоновых сервисов, если зарегистрирован первым. БД недоступна при старте — одна попытка, хост падает («Hosting failed to start»), перезапуск — restart-политикой контейнера. `/health/live` при упавшей БД — 200, `/health/ready` — 503. Позже (шаг 4.3) миграция будет выполняться после захвата advisory lock.
 
-### [ ] 2.5. Интеграционные тесты на PostgreSQL
-- **Цель:** инфраструктура тестов с реальной БД; первый тест — гость сохраняется и читается со всеми полями, уникальность `telegram_user_id` работает.
-- **Файлы:** `tests/.../IntegrationTests/Infrastructure/PostgresFixture.cs`, `tests/.../IntegrationTests/Data/GuestPersistenceTests.cs`, `Directory.Packages.props` (Testcontainers.PostgreSql).
+### [x] 2.5. Интеграционные тесты на PostgreSQL
+- **Цель:** инфраструктура тестов с реальной БД; гость сохраняется и читается со всеми полями, уникальные индексы и каскадное удаление работают, приложение стартует и `/health/ready` = 200.
+- **Файлы:** `tests/.../IntegrationTests/Infrastructure/PostgresFixture.cs`, `tests/.../IntegrationTests/AssemblyInfo.cs` (assembly fixture, параллельность выключена), `tests/.../IntegrationTests/Data/GuestPersistenceTests.cs`, `tests/.../IntegrationTests/HealthEndpointsTests.cs`, `tests/.../IntegrationTests/CoffeeLoyaltyBot.IntegrationTests.csproj`, `App/Data/DataServiceCollectionExtensions.cs` (`ConfigureDbContext` — общая настройка для приложения и тестов), `Directory.Packages.props` (Testcontainers.PostgreSql 4.17.0, Microsoft.AspNetCore.Mvc.Testing 10.0.15), `README.md`, `docs/CONVENTIONS.md` (7).
 - **Коммит:** `test: add integration tests with Testcontainers PostgreSQL`
-- **Обратить внимание:** убрать из `IntegrationTests.csproj` временный `--ignore-exit-code 8` (ADR-025). один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`. Тест старта приложения через `WebApplicationFactory` на контейнерной БД: миграции применились, `/health/ready` = 200 (перенесено из 2.4).
+- **Обратить внимание:** убрать из `IntegrationTests.csproj` временный `--ignore-exit-code 8` (ADR-025). один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся своим `TRUNCATE` по таблицам модели EF. `DbContextOptions`, взятые из DI, привязаны к своему scope — поэтому настройка вынесена в `ConfigureDbContext`. Параллельность отключается `[assembly: Parallelization(Mode = ParallelMode.None)]` (в xUnit 4 `CollectionBehavior.DisableTestParallelization` устарел). Тест на уникальность ловит `DbUpdateException`. Тест старта приложения через `WebApplicationFactory` на контейнерной БД: миграции применились, `/health/ready` = 200 (перенесено из 2.4).
 
 ---
 

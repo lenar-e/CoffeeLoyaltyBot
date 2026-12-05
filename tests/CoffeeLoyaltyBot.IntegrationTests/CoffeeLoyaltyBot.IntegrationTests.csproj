@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <!-- Exit code 8 = zero tests ran. Temporary until the first integration test (ROADMAP step 2.5). -->
-    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\src\CoffeeLoyaltyBot.App\CoffeeLoyaltyBot.App.csproj" />
     <ProjectReference Include="..\..\src\CoffeeLoyaltyBot.QuickResto\CoffeeLoyaltyBot.QuickResto.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 
 </Project>
