@@ -113,17 +113,17 @@
 - **Коммит:** `feat(data): map Guest and Consent, add initial migration`
 - **Обратить внимание:** `Id` гостя и согласия генерирует приложение (`Guid.CreateVersion7`) → `ValueGeneratedNever()`; `Phone`, `Origin`, `QuickRestoCustomerId` — nullable; `FirstName` — `HasMaxLength(Guest.FirstNameMaxLength)`. Уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки как в C#. Коллекция согласий через backing field; теневой FK `guest_id` по умолчанию nullable — нужен `IsRequired()`. Сгенерированный код миграции нарушает стиль проекта, поэтому папка помечена `generated_code = true`. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
 
-### [ ] 2.4. Миграции при старте и health check БД
+### [x] 2.4. Миграции при старте и health check БД
 - **Цель:** приложение само приводит схему к актуальной; `/health/ready` проверяет БД.
-- **Файлы:** `App/Infrastructure/DatabaseMigrator.cs` (`IHostedService`), `App/Program.cs`, `Directory.Packages.props` (AspNetCore.HealthChecks.NpgSql или свой check).
+- **Файлы:** `App/Infrastructure/DatabaseMigrator.cs` (`IHostedService`), `App/Infrastructure/HealthCheckTags.cs`, `App/Program.cs`, `App/CoffeeLoyaltyBot.App.csproj`, `Directory.Packages.props` (Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore 10.0.15 — `AddDbContextCheck`), `.editorconfig` (CA1848, CA1873 отключены), `docs/CONVENTIONS.md` (6).
 - **Коммит:** `feat(data): apply migrations on startup and add database health check`
-- **Обратить внимание:** `IHostedService.StartAsync` выполняется до старта остальных фоновых сервисов, если зарегистрирован первым. Позже (шаг 4.3) миграция будет выполняться после захвата advisory lock.
+- **Обратить внимание:** `IHostedService.StartAsync` выполняется до старта остальных фоновых сервисов, если зарегистрирован первым. БД недоступна при старте — одна попытка, хост падает («Hosting failed to start»), перезапуск — restart-политикой контейнера. `/health/live` при упавшей БД — 200, `/health/ready` — 503. Позже (шаг 4.3) миграция будет выполняться после захвата advisory lock.
 
 ### [ ] 2.5. Интеграционные тесты на PostgreSQL
 - **Цель:** инфраструктура тестов с реальной БД; первый тест — гость сохраняется и читается со всеми полями, уникальность `telegram_user_id` работает.
 - **Файлы:** `tests/.../IntegrationTests/Infrastructure/PostgresFixture.cs`, `tests/.../IntegrationTests/Data/GuestPersistenceTests.cs`, `Directory.Packages.props` (Testcontainers.PostgreSql).
 - **Коммит:** `test: add integration tests with Testcontainers PostgreSQL`
-- **Обратить внимание:** убрать из `IntegrationTests.csproj` временный `--ignore-exit-code 8` (ADR-025). один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`.
+- **Обратить внимание:** убрать из `IntegrationTests.csproj` временный `--ignore-exit-code 8` (ADR-025). один контейнер на всю сборку тестов (assembly fixture в xUnit v3), миграции применяются один раз, данные чистятся между тестами (Respawn или `TRUNCATE`). Тест на уникальность ловит `DbUpdateException`. Тест старта приложения через `WebApplicationFactory` на контейнерной БД: миграции применились, `/health/ready` = 200 (перенесено из 2.4).
 
 ---
 
