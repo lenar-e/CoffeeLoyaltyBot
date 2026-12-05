@@ -33,6 +33,7 @@ dotnet format --verify-no-changes
 | ПДн не логируются | в вызовах `Log*`: `Phone` без `Masked()`, `FirstName`, `Name`, `Text`, `Update`, `Contact`, DTO целиком | CONVENTIONS 6, ARCHITECTURE 11.2 |
 | Нет секретов | `BotToken`, `Password`, `Dsn`, `ConnectionStrings` со значениями в `appsettings*.json`; строки вида `\d{8,10}:[A-Za-z0-9_-]{35}` (токен бота); `.env` в индексе | ADR-021 |
 | Версии пакетов централизованы | `<PackageReference ... Version=` в `*.csproj` | CONVENTIONS 11 |
+| Нет пакетов от более новой .NET | если менялся `Directory.Packages.props`: `dotnet list <проект> package --include-transitive` — нет `Microsoft.*`/`System.*` с мажорной версией больше, чем у `TargetFramework` (кроме `Microsoft.Build.*` — у MSBuild своя нумерация) | CONVENTIONS 11 |
 | Domain чистый | в `src/CoffeeLoyaltyBot.Domain`: `Microsoft.EntityFrameworkCore`, `System.Net.Http`, `Telegram.Bot`, `ILogger`, ссылки на другие проекты в `.csproj` | ADR-005 |
 | QuickResto не знает о боте | в `src/CoffeeLoyaltyBot.QuickResto`: `CoffeeLoyaltyBot.Domain`, `CoffeeLoyaltyBot.App` | ADR-005 |
 | Тонкие обработчики | в `src/CoffeeLoyaltyBot.App/Telegram/Handlers`: `AppDbContext`, `IQuickRestoClient` | ADR-006 |

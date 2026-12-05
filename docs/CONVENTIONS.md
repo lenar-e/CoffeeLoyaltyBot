@@ -227,5 +227,6 @@ build: enable central package management
 ## 11. Зависимости
 
 - Версии пакетов — только в `Directory.Packages.props` (Central Package Management); в `.csproj` — `<PackageReference Include="X" />` без версии.
+- Пакеты, которые выпускаются под версию .NET (EF Core, `Microsoft.Extensions.*`, Serilog.AspNetCore/Extensions.Hosting и т.п.), — той же мажорной версии, что и `TargetFramework` (сейчас 10.x). Поддержка `net10.0` в пакете ещё не значит, что он не притянет `Microsoft.Extensions.*` 11.x: смотрим транзитивные зависимости (`dotnet list package --include-transitive`).
 - Новая зависимость — осознанное решение: зачем, какая лицензия, жива ли библиотека. Для заметных зависимостей — запись в `DECISIONS.md`.
 - Не тянем библиотеку ради одной функции, которую можно написать в 20 строк.

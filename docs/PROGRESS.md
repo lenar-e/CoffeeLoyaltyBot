@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · исправление 3.1 · `fix(deps): use Serilog.AspNetCore 10.x matching .NET 10`**
+  - Решения: Serilog.AspNetCore 11.0.1 → 10.0.0: 11.x поддерживает net10.0, но притягивает `Microsoft.Extensions.*` 11.0.0 (DI, Options, Logging, Configuration) поверх библиотек .NET 10; правило «пакеты под версию .NET — той же мажорной версии» добавлено в CONVENTIONS 11, проверка транзитивных версий — в навык `check`.
+  - Допущения: —
+  - ADR: —
+  - Заметки: найдено на шаге 3.2 — тест увидел API `IAsyncStartupValidator` из `Microsoft.Extensions.Options` 11; после исправления транзитивных 11.x нет, 61 тест зелёный; работа по шагу 3.2 на время исправления — в `git stash` («step 3.2 in progress»).
 - **2026-12-05 · 3.1 · `feat: add structured logging with Serilog`**
   - Решения: Serilog.AspNetCore 11.0.1 (поддерживает net10.0); уровни — секция `Serilog` в appsettings (`ReadFrom.Configuration`), вывод и формат — в коде по окружению; Production — `RenderedCompactJsonFormatter`, иначе текст; EF Command и HttpClient — `Warning`; настройка в `Infrastructure/LoggingExtensions.cs` (`AddSerilogLogging`, `MaskPersonalData`, `UseSerilogRequestLoggingWithLevels`); request logging: успешные `/health/*` — Debug, `/health/*` с 5xx — Warning, исключение или 5xx — Error, остальное — Information; `PhoneNumber` маскируется при деструктуризации; bootstrap-логгер, `Log.Fatal` и код выхода 1 при сбое старта, `HostAbortedException` не считается сбоем; секция `Logging` удалена; `appsettings.Development.example.json` — `CoffeeLoyaltyBot` Debug и SQL EF Information.
   - Допущения: —

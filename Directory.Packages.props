@@ -21,9 +21,9 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
-  <!-- Logging -->
+  <!-- Logging: Serilog.AspNetCore 10.x matches .NET 10 (11.x brings Microsoft.Extensions.* 11.0) -->
   <ItemGroup>
-    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
   <!-- Tests -->
