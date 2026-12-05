@@ -123,13 +123,14 @@ tests/
 
 - Маппинг — только Fluent API в `Data/Configurations/<Entity>Configuration.cs`; атрибуты EF на доменных сущностях запрещены.
 - Имена в БД — `snake_case` через `UseSnakeCaseNamingConvention()`; явно имена задаём только в исключительных случаях.
-- Enum — строками (`HasConversion<string>()`), с ограничением длины.
+- Enum — строками (`HasConversion<string>()`, значение как в C#: `PendingLink`), длина `EnumMaxLength.Value` (32).
 - Деньги и бонусы — `decimal` с `HasPrecision(12, 2)`.
 - Чтение для отображения — `AsNoTracking()` и проекция `Select` в нужную модель, а не загрузка сущности целиком.
 - Массовые изменения — `ExecuteUpdateAsync` / `ExecuteDeleteAsync`.
 - `SaveChangesAsync` вызывает сервис сценария один раз в конце (или явно в нужных точках, если есть внешний вызов между шагами, как в ADR-008).
 - Без lazy loading. Связанные данные — явный `Include` или проекция.
 - Миграции не редактируются после мержа в `main`. Перед коммитом миграции просматриваем сгенерированный код.
+- Миграции лежат в `App/Data/Migrations` и помечены в `.editorconfig` как `generated_code`: правила стиля к ним не применяются, код `dotnet ef` не правим руками.
 
 ---
 

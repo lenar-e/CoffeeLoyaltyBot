@@ -1,3 +1,4 @@
+using CoffeeLoyaltyBot.Domain.Guests;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyaltyBot.App.Data;
@@ -8,6 +9,8 @@ namespace CoffeeLoyaltyBot.App.Data;
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    public DbSet<Guest> Guests => Set<Guest>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 }

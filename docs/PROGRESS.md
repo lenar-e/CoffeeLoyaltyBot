@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 2.3 — Маппинг `Guest` и первая миграция
+- **Шаг:** 2.4 — Миграции при старте и health check БД
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-05 · 2.3 · `feat(data): map Guest and Consent, add initial migration`**
+  - Решения: В-12 закрыт — одна кофейня, `cafe_id` не закладываем; enum в БД как в C# (`PendingLink`), стандартный `HasConversion<string>()`; колонка телефона `phone`, не `phone_e164`; `updated_at` не добавляем (YAGNI); id — `ValueGeneratedNever()`; `quick_resto_customer_id` — частичный уникальный индекс; согласия — отдельная таблица с теневым обязательным FK `guest_id` и `ON DELETE CASCADE`, коллекция через поле `_consents`; явные `ToTable` (для `Consent` без `DbSet` иначе было бы `consent`); миграция применена к локальной БД.
+  - Допущения: [Допущение] длины строк: enum — 32 (`EnumMaxLength`), `phone` — 16, `document_version` — 32; [Допущение] `Data/Migrations` — `generated_code = true` в `.editorconfig` (правило добавлено в CONVENTIONS 5).
+  - ADR: —
+  - Заметки: первая генерация дала `guest_id` nullable — поймано при чтении миграции, исправлено `IsRequired()`; ARCHITECTURE 5.1 и ADR-007 приведены к значениям enum как в C#; проверка чтения/записи всех полей (конвертер `PhoneNumber`, backing field) — в шаге 2.5.
 - **2026-12-04 · 2.2 · `feat(data): add AppDbContext with PostgreSQL`**
   - Решения: регистрация в DI — методами-расширениями по областям (`AddDatabase`; правило в CONVENTIONS); `AppDbContext` — `sealed`, primary constructor, `ApplyConfigurationsFromAssembly`; `AddDbContext` (scoped, без пула) + `UseNpgsql` + `UseSnakeCaseNamingConvention`; нет строки подключения — исключение при старте с подсказкой; EF Core 10.x (11.x требует .NET 11); `Microsoft.EntityFrameworkCore.Design` с `PrivateAssets=all`; `dotnet-ef` 10.0.15 — локальный инструмент, манифест в корне (умолчание .NET 10); строка подключения локально — `dotnet user-secrets`.
   - Допущения: —

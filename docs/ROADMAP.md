@@ -107,11 +107,11 @@
 - **Коммит:** `feat(data): add AppDbContext with PostgreSQL`
 - **Обратить внимание:** `ApplyConfigurationsFromAssembly` — конфигурации подхватываются сами. `dotnet-ef` как локальный tool (`dotnet tool restore`), чтобы версия совпадала у всех. Строка подключения локально — через `dotnet user-secrets` (`dotnet user-secrets init` в App, ключ `ConnectionStrings:Postgres`, значения — из своего `.env`); `.env` приложение не читает.
 
-### [ ] 2.3. Маппинг `Guest` и первая миграция
+### [x] 2.3. Маппинг `Guest` и первая миграция
 - **Цель:** таблицы `guests` и `consents`.
-- **Файлы:** `App/Data/Configurations/GuestConfiguration.cs`, `App/Data/Configurations/ConsentConfiguration.cs`, `App/Data/AppDbContext.cs`, `App/Data/Migrations/*_InitialGuests.cs` (+ snapshot).
+- **Файлы:** `App/Data/Configurations/GuestConfiguration.cs`, `App/Data/Configurations/ConsentConfiguration.cs`, `App/Data/Configurations/EnumMaxLength.cs`, `App/Data/AppDbContext.cs` (`DbSet<Guest>`), `App/Data/Migrations/*_InitialGuests.cs` (+ Designer, snapshot), `.editorconfig` (миграции — `generated_code`), `docs/ARCHITECTURE.md` (5.1), `docs/CONVENTIONS.md` (5).
 - **Коммит:** `feat(data): map Guest and Consent, add initial migration`
-- **Обратить внимание:** `Id` гостя и согласия генерирует приложение (`Guid.CreateVersion7`) → `ValueGeneratedNever()`; `Phone`, `Origin`, `QuickRestoCustomerId` — nullable; `FirstName` — `HasMaxLength(Guest.FirstNameMaxLength)`. уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки. Коллекция согласий через backing field. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
+- **Обратить внимание:** `Id` гостя и согласия генерирует приложение (`Guid.CreateVersion7`) → `ValueGeneratedNever()`; `Phone`, `Origin`, `QuickRestoCustomerId` — nullable; `FirstName` — `HasMaxLength(Guest.FirstNameMaxLength)`. Уникальные индексы на `telegram_user_id` и `quick_resto_customer_id` (второй — частичный, `WHERE ... IS NOT NULL`). `PhoneNumber` → `HasConversion` в строку. Enum → строки как в C#. Коллекция согласий через backing field; теневой FK `guest_id` по умолчанию nullable — нужен `IsRequired()`. Сгенерированный код миграции нарушает стиль проекта, поэтому папка помечена `generated_code = true`. **Прочитайте сгенерированную миграцию** перед коммитом: это SQL, который поедет в прод.
 
 ### [ ] 2.4. Миграции при старте и health check БД
 - **Цель:** приложение само приводит схему к актуальной; `/health/ready` проверяет БД.
@@ -472,4 +472,4 @@
 | В-9 | Что предлагать уснувшему гостю, **у которого нет явного любимого напитка**? | шаг 11.2 | скидка на любой напиток |
 | В-10 | Есть ли уже **серверы** (РФ и зарубежный для релея) и домен для `/legal`? | этап 5 | нет, этап 5 включает настройку |
 | В-11 | Кто получает **алерты** (служебный чат) и кто объединяет дубли клиентов в Quick Resto? | шаг 8.1 | владелец |
-| В-12 | Горизонт **второй кофейни**: в ближайшие 6 месяцев? Если да, дешевле заложить `cafe_id` сразу | этап 2 | нет (Д-3) |
+| ~~В-12~~ | ~~Горизонт второй кофейни~~ — **отвечено 2026-12-05: нет, одна кофейня** (Д-3 подтверждено) | этап 2 | — |

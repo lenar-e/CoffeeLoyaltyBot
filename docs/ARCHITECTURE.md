@@ -394,17 +394,19 @@ PostgreSQL, EF Core + Npgsql, миграции EF Core. В базе только
 
 | Таблица | Ключевые поля |
 |---------|---------------|
-| `guests` | `id` (uuid), `telegram_user_id` (уникален), `phone_e164`, `first_name`, `quick_resto_customer_id` (уникален, nullable), `origin` (`existing`/`created_by_bot`), `status` (`awaiting_contact`/`pending_link`/`active`), `bonus_balance`, `balance_synced_at`, `history_backfilled_at`, `is_in_control_group`, `bot_blocked_at`, `link_attempts`, `next_link_attempt_at`, `created_at`, `updated_at` |
-| `consents` | `id`, `guest_id` → `guests` (cascade), `type` (`personal_data`/`marketing`), `document_version`, `granted_at`, `revoked_at` |
+| `guests` | `id` (uuid), `telegram_user_id` (уникален), `phone` (E.164), `first_name`, `quick_resto_customer_id` (уникален, nullable), `origin` (`Existing`/`CreatedByBot`, nullable), `status` (`AwaitingContact`/`PendingLink`/`Active`), `bonus_balance`, `balance_synced_at`, `history_backfilled_at`, `is_in_control_group`, `bot_blocked_at`, `link_attempts`, `next_link_attempt_at`, `created_at`, `updated_at` (появится, когда понадобится) |
+| `consents` | `id`, `guest_id` → `guests` (cascade), `type` (`PersonalData`/`Marketing`), `document_version`, `granted_at`, `revoked_at` |
 | `orders` | `id`, `guest_id` → `guests` (cascade), `quick_resto_order_id` (уникален), `closed_at`, `total`, `discount`, `bonus_accrued`, `bonus_spent` |
 | `order_items` | `id`, `order_id` → `orders` (cascade), `quick_resto_dish_id`, `title`, `quantity`, `amount` |
-| `bonus_operations` | `id`, `guest_id` → `guests` (cascade), `quick_resto_operation_id` (уникален), `kind` (`accrual`/`write_off`/`manual`/`expiration`), `amount`, `quick_resto_order_id` (nullable), `occurred_at` |
+| `bonus_operations` | `id`, `guest_id` → `guests` (cascade), `quick_resto_operation_id` (уникален), `kind` (`Accrual`/`WriteOff`/`Manual`/`Expiration`), `amount`, `quick_resto_order_id` (nullable), `occurred_at` |
 | `offers` | `id`, `guest_id` → `guests` (cascade), `status`, `favorite_dish_id`, `favorite_dish_title`, `discount_percent`, `mechanism`, `created_at`, `discount_activated_at`, `sent_at`, `expires_at`, `redeemed_at`, `closed_at`, `returned_at`, `return_order_id`, `attempts`, `last_error` |
 | `daily_order_stats` | `date` (PK, дата кофейни), `orders_total`, `orders_with_customer`, `orders_bot_guests` |
 | `sync_cursors` | `stream` (PK: `orders`/`bonus_operations`), `cursor`, `last_success_at`, `last_error` |
 | `job_runs` | `job` (PK), `last_run_on` (дата кофейни), `last_success_at`, `last_error` |
 
-Индексы помимо уникальных: `orders (guest_id, closed_at)`, `bonus_operations (guest_id, occurred_at desc)`, `offers (guest_id, status)`, частичный индекс `guests (next_link_attempt_at) where status = 'pending_link'`.
+Таблица описывает целевую схему: поля вводятся вместе с фичей, которой они нужны. Уникальный индекс `quick_resto_customer_id` частичный (`WHERE ... IS NOT NULL`). Значения enum хранятся строками так же, как в C# (`PendingLink`).
+
+Индексы помимо уникальных: `orders (guest_id, closed_at)`, `bonus_operations (guest_id, occurred_at desc)`, `offers (guest_id, status)`, частичный индекс `guests (next_link_attempt_at) where status = 'PendingLink'`.
 
 ### 5.2. Соглашения по хранению
 - **Имена в БД — `snake_case`** (пакет `EFCore.NamingConventions`), в C# — `PascalCase`. В SQL не нужны кавычки.
