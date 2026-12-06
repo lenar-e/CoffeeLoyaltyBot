@@ -157,11 +157,11 @@
 - **Коммит:** `feat(telegram): receive updates via long polling`
 - **Обратить внимание:** `TelegramBotClient` с `baseUrl` из настроек (локально можно напрямую, если есть доступ). Каждый апдейт — в своём `IServiceScope`. Исключение в обработке одного апдейта не должно останавливать polling. Токен бота — секрет. Таймаут `HttpClient` — тоже `OperationCanceledException`: останавливает цикл только отмена при остановке приложения. Интеграционный тест убирает `TelegramPollingService` через `ConfigureTestServices`, чтобы не ходить в Telegram. Локально токен — в `.env` (`Telegram__BotToken`, ADR-026).
 
-### [ ] 4.2. Роутер, `/start` и `/help`
+### [x] 4.2. Роутер, `/start` и `/help`
 - **Цель:** маршрутизация апдейтов по обработчикам; экраны и тексты отдельно от логики.
-- **Файлы:** `App/Telegram/UpdateRouter.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/HelpHandler.cs`, `App/Telegram/Screens/HelpScreen.cs`, `App/Telegram/CallbackData.cs`.
+- **Файлы:** `App/Telegram/UpdateRouter.cs`, `App/Telegram/Handlers/StartHandler.cs`, `HelpHandler.cs`, `FallbackHandler.cs`, `App/Telegram/Screens/Screen.cs`, `HelpScreen.cs`, `CommonScreens.cs`, `CommandList.cs`, `App/Telegram/TelegramBotClientExtensions.cs` (`SendScreenAsync`, до 4.4), `App/Telegram/TelegramPollingService.cs` (роутер, `SetMyCommands`, сообщение об ошибке), `App/Telegram/TelegramServiceCollectionExtensions.cs` (`AddUpdateHandlers`), тесты (`UnitTests/Telegram/UpdateRouterTests.cs`, `TelegramPollingServiceTests.cs`, `FakeTelegramBotClient.cs`), `docs/ARCHITECTURE.md` (6.1, 6.2), `docs/GLOSSARY.md`.
 - **Коммит:** `feat(telegram): route updates and add help screen`
-- **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. `callback_data` ≤ 64 байт — константы в `CallbackData`. Роутер вызывается из `TelegramPollingService.ProcessUpdateAsync` (scope уже создаётся там). Здесь же — тест «ядовитый апдейт не останавливает остальные»: обработчик бросает исключение на одном апдейте, следующий обрабатывается (перенесено из 4.1, где обрабатывать было нечему).
+- **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. Роутер вызывается из `TelegramPollingService.ProcessUpdateAsync` (scope уже создаётся там). Бот отвечает только в личных чатах. Команда разбирается с учётом `/help@BotName` и аргументов `/start payload`. Тест «ядовитый апдейт не останавливает остальные»: отправка падает на одном апдейте, гость получает «Что-то пошло не так», следующий апдейт обрабатывается. `CallbackData` не создан — появится в 6.2 с первой inline-кнопкой.
 
 ### [ ] 4.3. Защита от второго экземпляра
 - **Цель:** при старте взять `pg_try_advisory_lock`; без него не запускать миграции, бота и задачи (ADR-010).
@@ -171,7 +171,7 @@
 
 ### [ ] 4.4. Отправка сообщений: `TelegramSender`
 - **Цель:** единая точка отправки: 429 → ждать `retry_after`, 403 → событие «бот заблокирован», общий лимит скорости.
-- **Файлы:** `App/Telegram/ITelegramSender.cs`, `App/Telegram/TelegramSender.cs`, `App/Telegram/Handlers/*` (перевести на sender).
+- **Файлы:** `App/Telegram/ITelegramSender.cs`, `App/Telegram/TelegramSender.cs`, `App/Telegram/Handlers/*` и `TelegramPollingService` (сообщение об ошибке) — перевести на sender, `App/Telegram/TelegramBotClientExtensions.cs` (`SendScreenAsync`) — удалить.
 - **Коммит:** `feat(telegram): add sender with rate limiting and error handling`
 - **Обратить внимание:** `System.Threading.RateLimiting.TokenBucketRateLimiter`. Результат отправки — enum (`Sent`, `BotBlocked`), а не исключение: блокировка — ожидаемый исход (ADR-020).
 
@@ -217,7 +217,7 @@
 
 ### [ ] 6.2. Шаг 1: согласие на обработку ПДн
 - **Цель:** `/start` → экран со ссылками и кнопкой «Согласен» → гость `AwaitingContact` + согласие → запрос контакта.
-- **Файлы:** `App/Features/Registration/RegistrationService.cs`, `App/Features/Registration/RegistrationResult.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/ConsentHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `App/Options/DocumentsOptions.cs`.
+- **Файлы:** `App/Features/Registration/RegistrationService.cs`, `App/Features/Registration/RegistrationResult.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/ConsentHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `App/Telegram/CallbackData.cs` (первая константа `consent:pd`; `callback_data` ≤ 64 байт), `App/Telegram/UpdateRouter.cs`, `App/Options/DocumentsOptions.cs`.
 - **Коммит:** `feat(registration): record personal data consent`
 - **Обратить внимание:** повторное нажатие кнопки не создаёт второго гостя (идемпотентность по `TelegramUserId`). Повторный `/start` продолжает с текущего шага. Payload `cafe_<id>` пока только логируем.
 

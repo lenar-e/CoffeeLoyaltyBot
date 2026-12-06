@@ -1,6 +1,8 @@
 using CoffeeLoyaltyBot.App.Telegram;
+using CoffeeLoyaltyBot.App.Telegram.Screens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
@@ -11,13 +13,18 @@ public sealed class TelegramPollingServiceTests : IDisposable
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero));
     private readonly FakeTelegramBotClient _bot;
     private readonly CapturingLogger<TelegramPollingService> _logger = new();
-    private readonly ServiceProvider _services = new ServiceCollection().BuildServiceProvider();
+    private readonly ServiceProvider _services;
     private readonly TelegramPollingService _service;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     public TelegramPollingServiceTests()
     {
         _bot = new FakeTelegramBotClient(_time);
+        _services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<ITelegramBotClient>(_bot)
+            .AddUpdateHandlers()
+            .BuildServiceProvider();
         _service = new TelegramPollingService(
             _bot, _services.GetRequiredService<IServiceScopeFactory>(), _time, _logger);
     }
@@ -105,6 +112,51 @@ public sealed class TelegramPollingServiceTests : IDisposable
         _logger.Messages.ShouldAllBe(message => !message.Contains("Анна") && !message.Contains("7999"));
     }
 
+    [Fact]
+    public async Task ExecuteAsync_Started_SetsBotCommandList()
+    {
+        await _service.StartAsync(_ct);
+        await _bot.WaitForCallsAsync(1);
+        await _service.StopAsync(_ct);
+
+        _bot.CommandLists.ShouldHaveSingleItem().Select(command => command.Command).ShouldBe(["start", "help"]);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_HandlerFailsOnOneUpdate_TellsThatGuestAndProcessesNextUpdate()
+    {
+        _bot.FailNextSendMessage(new HttpRequestException("Telegram is down"));
+        _bot.ReturnUpdates(MessageUpdate(1, chatId: 100, text: "/help"), MessageUpdate(2, chatId: 200, text: "/help"));
+
+        await _service.StartAsync(_ct);
+        await _bot.WaitForCallsAsync(2);
+        await _service.StopAsync(_ct);
+
+        _bot.SentMessages.Select(message => (message.ChatId, message.Text)).ShouldBe(
+        [
+            (100, CommonScreens.Error().Text),
+            (200, HelpScreen.Help().Text),
+        ]);
+        _bot.Calls[1].Offset.ShouldBe(3);
+        _logger.Messages.ShouldContain("Failed to process update 1");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ErrorMessageAlsoFails_LogsAndKeepsPolling()
+    {
+        _bot.FailNextSendMessage(new HttpRequestException("Telegram is down"));
+        _bot.FailNextSendMessage(new HttpRequestException("Telegram is still down"));
+        _bot.ReturnUpdates(MessageUpdate(1, chatId: 100, text: "/help"));
+
+        await _service.StartAsync(_ct);
+        await _bot.WaitForCallsAsync(2);
+        await _service.StopAsync(_ct);
+
+        _bot.SentMessages.ShouldBeEmpty();
+        _bot.Calls[1].Offset.ShouldBe(2);
+        _logger.Messages.ShouldContain("Failed to send the error message for update 1");
+    }
+
     public void Dispose()
     {
         _service.Dispose();
@@ -112,5 +164,9 @@ public sealed class TelegramPollingServiceTests : IDisposable
         _bot.Dispose();
     }
 
-    private static Update MessageUpdate(int id) => new() { Id = id, Message = new Message { Text = "hello" } };
+    private static Update MessageUpdate(int id, long chatId = 100, string text = "hello") => new()
+    {
+        Id = id,
+        Message = new Message { Chat = new Chat { Id = chatId, Type = ChatType.Private }, Text = text },
+    };
 }

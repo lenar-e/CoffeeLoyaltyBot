@@ -1,3 +1,4 @@
+using CoffeeLoyaltyBot.App.Telegram.Screens;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
@@ -39,6 +40,8 @@ public sealed class TelegramPollingService(
         int? offset = null;
         var retryDelay = TimeSpan.Zero;
 
+        await SetCommandsAsync(stoppingToken);
+
         logger.LogInformation("Telegram polling started");
 
         while (!stoppingToken.IsCancellationRequested)
@@ -76,25 +79,61 @@ public sealed class TelegramPollingService(
         logger.LogInformation("Telegram polling stopped");
     }
 
+    /// <summary>
+    /// Keeps the "/" menu in Telegram in step with the code. The bot works without it,
+    /// so a failure is only a warning.
+    /// </summary>
+    private async Task SetCommandsAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await bot.SetMyCommands(CommandList.All, cancellationToken: stoppingToken);
+        }
+        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Failed to set the bot command list");
+        }
+    }
+
     private async Task ProcessUpdateAsync(Update update, CancellationToken cancellationToken)
     {
         // Every log line of this update carries its id; the content (texts, names, phones) is never logged.
         using var logScope = logger.BeginScope(new Dictionary<string, object> { ["UpdateId"] = update.Id });
         try
         {
-            // Each update gets its own scope: its own AppDbContext and transaction (ARCHITECTURE 6.1).
-            // Step 4.2: the UpdateRouter from this scope handles the update.
-            await using var scope = scopeFactory.CreateAsyncScope();
-            cancellationToken.ThrowIfCancellationRequested();
-
             logger.LogInformation("Received update {UpdateId} of type {UpdateType}", update.Id, update.Type);
+
+            // Each update gets its own scope: its own AppDbContext and transaction (ARCHITECTURE 6.1).
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var router = scope.ServiceProvider.GetRequiredService<UpdateRouter>();
+            await router.RouteAsync(update, cancellationToken);
         }
         // Only a shutdown may stop the loop. An HttpClient timeout is also an OperationCanceledException,
         // but without a cancelled token: it is a failure of this update like any other.
         catch (Exception exception) when (!(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
-            // One "poisoned" update must not stop the bot: log it and go on with the next one.
+            // One "poisoned" update must not stop the bot: log it, tell the guest and go on with the next one.
             logger.LogError(exception, "Failed to process update {UpdateId}", update.Id);
+            await SendErrorScreenAsync(update, cancellationToken);
+        }
+    }
+
+    private async Task SendErrorScreenAsync(Update update, CancellationToken cancellationToken)
+    {
+        var chat = update.Message?.Chat ?? update.CallbackQuery?.Message?.Chat;
+        if (chat is not { Type: ChatType.Private })
+        {
+            return;
+        }
+
+        try
+        {
+            await bot.SendScreenAsync(chat.Id, CommonScreens.Error(), cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Telegram itself may be the reason the update failed: nothing more to do than log it.
+            logger.LogWarning(exception, "Failed to send the error message for update {UpdateId}", update.Id);
         }
     }
 }
