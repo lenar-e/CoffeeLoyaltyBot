@@ -889,6 +889,12 @@ GitHub (push в main)
 - `HEALTHCHECK` в образе нет (в chiseled нет curl): проверку `/health/live` задаёт платформа запуска (Dokploy, шаг 5.4);
 - в строке подключения — `Gss Encryption Mode=Disable`: Kerberos не используем, а без этого Npgsql в chiseled-образе пишет в лог «Cannot load library libgssapi_krb5.so.2».
 
+**Релей к Telegram** (`deploy/relay/Caddyfile`, инструкция — `deploy/relay/README.md`, шаг 5.2):
+- Caddy из официального apt-репозитория на зарубежном VPS; HTTPS на поддомене с автоматическим сертификатом Let's Encrypt (токен бота — в URL, открытый HTTP недопустим);
+- пропускает только IP сервера в РФ (`remote_ip`) и только пути `/bot*`; остальное — `abort` без ответа. Домен и IP — переменные `RELAY_DOMAIN`, `RELAY_ALLOWED_IPS` в systemd override, не в git; без `RELAY_ALLOWED_IPS` релей никого не пускает;
+- журнал доступа не включён, журнал ошибок обработки (`http.log.error`, содержит URL с токеном) исключён; `Host` подменяется на `api.telegram.org`, заголовки `X-Forwarded-*` в Telegram не уходят;
+- приложение подключается переменной `Telegram__ApiBaseUrl=https://<RELAY_DOMAIN>`.
+
 ---
 
 ## 14. Безопасность и закон

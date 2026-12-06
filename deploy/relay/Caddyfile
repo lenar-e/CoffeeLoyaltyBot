@@ -1,0 +1,42 @@
+# Relay to the Telegram Bot API on a VPS abroad (ADR-016): api.telegram.org is unreachable from Russian data centers.
+# Setup and checks: README.md next to this file.
+#
+# Environment variables (systemd override, not in git):
+#   RELAY_DOMAIN       - relay host name, e.g. relay.example.ru (A record -> this VPS); Caddy gets a Let's Encrypt certificate
+#   RELAY_ALLOWED_IPS  - IPs or CIDRs allowed to use the relay, separated by spaces: the server in Russia
+# Both are required. Without RELAY_DOMAIN the config does not load; without RELAY_ALLOWED_IPS the allow-list
+# matches nobody and every request is aborted. Either way the relay never runs open.
+
+{
+	# Caddy writes no access log unless a site enables one, and none does.
+	# Handler errors (http.log.error) include the request URI, and the URI holds the bot token: drop them.
+	# Everything else (start, certificates) stays in the systemd journal.
+	log default {
+		exclude http.log.error
+	}
+}
+
+{$RELAY_DOMAIN} {
+	# Only our server and only Bot API methods (/bot<token>/<method>).
+	# Without the IP allow-list this is an open proxy anyone can use with their own bot.
+	@telegram {
+		remote_ip {$RELAY_ALLOWED_IPS}
+		path /bot*
+	}
+
+	handle @telegram {
+		reverse_proxy https://api.telegram.org {
+			# Telegram serves the request by its own host name, not the relay's.
+			header_up Host api.telegram.org
+			# Telegram does not need to know the IP of the server in Russia or the relay name.
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Proto
+		}
+	}
+
+	# Anything else: close the connection without an answer, so scanners do not learn there is a proxy here.
+	handle {
+		abort
+	}
+}

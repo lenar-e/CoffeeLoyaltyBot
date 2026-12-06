@@ -187,11 +187,11 @@
 - **Коммит:** `build: add Dockerfile`
 - **Обратить внимание:** multi-stage (`sdk` → `aspnet` chiseled), сначала копируем `*.csproj` и `Directory.*.props` и делаем `restore` — слой кэшируется. Пользователь не root. Проверьте `docker build` и `docker run` локально. **В обычном chiseled-образе нет tzdata** — `Cafe:TimeZone` не пройдёт валидацию и приложение не стартует: взят вариант `-extra` (tzdata + ICU, шаг 3.2). Образ SDK `10.0` сейчас 10.0.404 — `global.json` (10.0.403, `latestFeature`) его принимает; поднимая версию в `global.json`, проверьте, что такой SDK есть в образе. Npgsql в chiseled пишет «Cannot load library libgssapi_krb5.so.2», пока в строке подключения нет `Gss Encryption Mode=Disable`. `HEALTHCHECK` в образе нет — в chiseled нет curl (шаг 5.4).
 
-### [ ] 5.2. Релей к Telegram
-- **Цель:** конфигурация Caddy для зарубежного VPS.
-- **Файлы:** `deploy/relay/Caddyfile`, `deploy/relay/README.md`.
+### [x] 5.2. Релей к Telegram
+- **Цель:** конфигурация Caddy для зарубежного VPS и инструкция по его настройке.
+- **Файлы:** `deploy/relay/Caddyfile`, `deploy/relay/README.md`, `docs/ARCHITECTURE.md` (13).
 - **Коммит:** `chore: add Telegram API relay configuration`
-- **Обратить внимание:** IP-allowlist (`remote_ip`), логи выключены, `header_up Host api.telegram.org`. Без allowlist это открытый прокси.
+- **Обратить внимание:** IP-allowlist (`remote_ip`), логи выключены, `header_up Host api.telegram.org`. Без allowlist это открытый прокси. Caddy и без `log` пишет ошибки обработки (`http.log.error`) с URL запроса — а в URL токен, поэтому журнал исключён глобально. Пустой `remote_ip` (переменная не задана) не совпадает ни с одним адресом — релей закрыт, а не открыт (проверено). `{$VAR}` подставляется до разбора Caddyfile, поэтому одна переменная может содержать несколько IP через пробел.
 
 ### [ ] 5.3. Деплой по push в `main`
 - **Цель:** сборка образа → GHCR → webhook Dokploy.
@@ -203,7 +203,7 @@
 - **Цель:** воспроизводимая настройка сервера: Dokploy, переменные, 1 реплика, Recreate, бэкапы.
 - **Файлы:** `docs/deployment.md`, `README.md` (ссылка).
 - **Коммит:** `docs: describe server setup and deployment`
-- **Обратить внимание:** чек-лист безопасности из раздела 13 `ARCHITECTURE.md`. Финальная проверка этапа: `/start` в проде отвечает через релей. Из шага 5.1: проверка здоровья контейнера по `/health/live` — средствами Dokploy (в chiseled-образе нет curl для `HEALTHCHECK`); в строке подключения на сервере — `Gss Encryption Mode=Disable`.
+- **Обратить внимание:** чек-лист безопасности из раздела 13 `ARCHITECTURE.md`. Финальная проверка этапа: `/start` в проде отвечает через релей. Из шага 5.2: `Telegram__ApiBaseUrl=https://<RELAY_DOMAIN>` в переменных приложения, IP сервера в РФ — в `RELAY_ALLOWED_IPS` релея (`deploy/relay/README.md`). Из шага 5.1: проверка здоровья контейнера по `/health/live` — средствами Dokploy (в chiseled-образе нет curl для `HEALTHCHECK`); в строке подключения на сервере — `Gss Encryption Mode=Disable`.
 
 ---
 

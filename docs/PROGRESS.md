@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 5.2 — Релей к Telegram
+- **Шаг:** 5.3 — Деплой по push в `main`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -38,6 +38,12 @@ _Пока нет._
   - ADR: ...
   - Заметки: ...
 ```
+
+- **2026-12-06 · 5.2 · `chore: add Telegram API relay configuration`**
+  - Решения: HTTPS на поддомене с автоматическим сертификатом Let's Encrypt, код приложения не меняется; Caddy из официального apt-репозитория (systemd), Caddyfile в `/etc/caddy`; домен и разрешённые IP — переменные `RELAY_DOMAIN`, `RELAY_ALLOWED_IPS` в systemd override, не в git; пропускаем только `remote_ip` из списка и пути `/bot*` (файлы `/file/bot*` не нужны), остальное — `abort`; журнал доступа не включён, `http.log.error` (URL с токеном) исключён глобально; `header_up Host api.telegram.org`, `X-Forwarded-For/Host/Proto` удаляются; firewall — 22, 80 (ACME HTTP-01), 443; проверка с сервера через `read -s TOKEN`, чтобы токен не попал в историю; приложение подключается `Telegram__ApiBaseUrl`.
+  - Допущения: [Допущение] В-10: серверов и домена пока нет — конфигурация и инструкция применяются, когда появится VPS.
+  - ADR: —
+  - Заметки: проверено в Docker (`caddy:2` v2.11.9): без `RELAY_DOMAIN` конфиг не загружается, без `RELAY_ALLOWED_IPS` — все запросы `abort` (fail-closed); с разрешённым IP `getMe` через релей → `ok:true`, `/` и `/file/bot…` → пустой ответ, чужой IP → пустой ответ; эхо-upstream подтвердил `Host: api.telegram.org` и отсутствие `X-Forwarded-For`; токена в логах Caddy нет; IPv6 сервера в РФ нужно добавить в allowlist, если он выходит по IPv6.
 
 - **2026-12-06 · 5.1 · `build: add Dockerfile`**
   - Решения: multi-stage `sdk:10.0` → `aspnet:10.0-noble-chiseled-extra` (tzdata для `Cafe:TimeZone`, ICU для русской культуры); слой restore кэшируется: сначала `*.csproj`, `global.json`, `Directory.*.props`, `.editorconfig` (стиль — часть сборки); `publish -c Release --no-restore -p:UseAppHost=false`, тесты в образе не запускаем (их запускает CI); пользователь `app` (UID 1654) явно через `USER $APP_UID`, `EXPOSE 8080`; `.dockerignore` — allow-list (`src/` и файлы сборки, без `bin/obj`); `HEALTHCHECK` нет — в chiseled нет curl, проверка `/health/live` в Dokploy (5.4); локальный запуск — `docker run --env-file .env` с `Host=host.docker.internal`, команды в README, `docker-compose.yml` не меняли; «Cannot load library libgssapi_krb5.so.2» от Npgsql убираем через `Gss Encryption Mode=Disable` в строке подключения (`.env.example`, README, сервер — 5.4), код не меняли.
