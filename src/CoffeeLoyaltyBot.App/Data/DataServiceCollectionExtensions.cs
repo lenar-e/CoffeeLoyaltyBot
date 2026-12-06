@@ -15,8 +15,8 @@ public static class DataServiceCollectionExtensions
         {
             throw new InvalidOperationException(
                 $"Connection string '{ConnectionStringName}' is not configured. "
-                + "Locally: dotnet user-secrets set \"ConnectionStrings:Postgres\" \"<connection string>\" "
-                + "--project src/CoffeeLoyaltyBot.App. On the server: ConnectionStrings__Postgres.");
+                + "Locally: add ConnectionStrings__Postgres to .env in the repository root (see .env.example). "
+                + "On the server: the ConnectionStrings__Postgres environment variable.");
         }
 
         return services.AddDbContext<AppDbContext>(options => ConfigureDbContext(options, connectionString));

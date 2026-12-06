@@ -8,7 +8,7 @@ public sealed class TelegramOptions
     public const string SectionName = "Telegram";
 
     /// <summary>
-    /// Bot token from @BotFather. A secret: user-secrets locally, <c>Telegram__BotToken</c> on the server.
+    /// Bot token from @BotFather. A secret: <c>Telegram__BotToken</c> in .env locally and as an environment variable on the server.
     /// The pattern check catches a pasted wrong value; the message never contains the token itself.
     /// </summary>
     [Required]
