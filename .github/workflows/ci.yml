@@ -1,11 +1,10 @@
 name: CI
 
+# Pushes to main run these checks through deploy.yml (workflow_call), so the tests run once per push.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["**/*.md"]
   pull_request:
     paths-ignore: ["**/*.md"]
+  workflow_call:
   workflow_dispatch:
 
 # The workflow only reads the repository.

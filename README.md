@@ -147,7 +147,7 @@ curl.exe http://localhost:8080/health/ready
 
 ## Развёртывание
 
-Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Push в `main` → GitHub Actions (`.github/workflows/deploy.yml`) тестирует проект, публикует Docker-образ в GHCR (`ghcr.io/<owner>/<repo>`, теги `sha-<хэш коммита>` и `latest`) и дёргает webhook Dokploy из секрета репозитория `DOKPLOY_WEBHOOK_URL`. Push только с документацией (`*.md`) не деплоится; деплой вручную — Actions → Deploy → Run workflow. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Безопасность
 

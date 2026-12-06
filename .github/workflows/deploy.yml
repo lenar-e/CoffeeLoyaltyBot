@@ -1,0 +1,87 @@
+name: Deploy
+
+# Push to main: tests -> Docker image in GHCR -> Dokploy webhook (ARCHITECTURE 13).
+# Docs-only pushes are not deployed: documentation is not part of the image (.dockerignore).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+# Jobs get only what they need; the publish job adds the right to push packages.
+permissions:
+  contents: read
+
+# One deployment at a time. A running one is never cancelled halfway; a newer push waits for it.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # The same build, format check and tests as for pull requests.
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    # A manual run on another branch only runs the tests: production gets images from main alone.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      # GITHUB_TOKEN is enough to push to this repository's packages: no personal token needed.
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # ghcr.io/<owner>/<repo> in lower case.
+      # sha-<short hash> (as in `git log --oneline`) pins a version to roll back to; latest is what Dokploy runs.
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Layers are cached between runs: unchanged dependencies are not restored again.
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Dokploy pulls the "latest" image and restarts the app (Recreate, one replica).
+      # Until the server exists (step 5.4) the secret is not set: the image is published, the call is skipped.
+      - name: Trigger Dokploy deployment
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "::warning title=Deployment skipped::DOKPLOY_WEBHOOK_URL secret is not set (server setup: ROADMAP step 5.4)"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 30 --request POST "$DOKPLOY_WEBHOOK_URL"

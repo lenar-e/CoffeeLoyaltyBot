@@ -193,17 +193,17 @@
 - **Коммит:** `chore: add Telegram API relay configuration`
 - **Обратить внимание:** IP-allowlist (`remote_ip`), логи выключены, `header_up Host api.telegram.org`. Без allowlist это открытый прокси. Caddy и без `log` пишет ошибки обработки (`http.log.error`) с URL запроса — а в URL токен, поэтому журнал исключён глобально. Пустой `remote_ip` (переменная не задана) не совпадает ни с одним адресом — релей закрыт, а не открыт (проверено). `{$VAR}` подставляется до разбора Caddyfile, поэтому одна переменная может содержать несколько IP через пробел.
 
-### [ ] 5.3. Деплой по push в `main`
-- **Цель:** сборка образа → GHCR → webhook Dokploy.
-- **Файлы:** `.github/workflows/deploy.yml`.
+### [x] 5.3. Деплой по push в `main`
+- **Цель:** тесты → сборка образа → GHCR → webhook Dokploy.
+- **Файлы:** `.github/workflows/deploy.yml`, `.github/workflows/ci.yml` (переиспользуемый: `workflow_call` вместо push в `main`), `README.md` (развёртывание), `docs/ARCHITECTURE.md` (13).
 - **Коммит:** `ci: publish image and trigger deployment`
-- **Обратить внимание:** тег образа = SHA коммита (+ `latest`), чтобы откатываться на конкретную версию. URL webhook — в GitHub Secrets. Деплой только после зелёных тестов (`needs:`). Если включите защиту ветки с обязательной проверкой CI, учтите `paths-ignore: **/*.md` в `ci.yml`: PR только с документацией будет ждать проверку, которая не запустится.
+- **Обратить внимание:** тег образа = SHA коммита (+ `latest`), чтобы откатываться на конкретную версию. URL webhook — в GitHub Secrets. Деплой только после зелёных тестов (`needs:`). Если включите защиту ветки с обязательной проверкой CI, учтите `paths-ignore: **/*.md` в `ci.yml`: PR только с документацией будет ждать проверку, которая не запустится. Тесты для push в `main` идут внутри `deploy.yml` (джоб `test` → `ci.yml`), отдельного запуска CI на push нет. Без секрета `DOKPLOY_WEBHOOK_URL` webhook пропускается с предупреждением, образ всё равно публикуется. Имя образа metadata-action приводит к нижнему регистру (`ghcr.io/lenar-e/coffeeloyaltybot`). Проверено только `actionlint`: настоящий прогон — после push.
 
 ### [ ] 5.4. Инструкция по серверу
 - **Цель:** воспроизводимая настройка сервера: Dokploy, переменные, 1 реплика, Recreate, бэкапы.
 - **Файлы:** `docs/deployment.md`, `README.md` (ссылка).
 - **Коммит:** `docs: describe server setup and deployment`
-- **Обратить внимание:** чек-лист безопасности из раздела 13 `ARCHITECTURE.md`. Финальная проверка этапа: `/start` в проде отвечает через релей. Из шага 5.2: `Telegram__ApiBaseUrl=https://<RELAY_DOMAIN>` в переменных приложения, IP сервера в РФ — в `RELAY_ALLOWED_IPS` релея (`deploy/relay/README.md`). Из шага 5.1: проверка здоровья контейнера по `/health/live` — средствами Dokploy (в chiseled-образе нет curl для `HEALTHCHECK`); в строке подключения на сервере — `Gss Encryption Mode=Disable`.
+- **Обратить внимание:** чек-лист безопасности из раздела 13 `ARCHITECTURE.md`. Финальная проверка этапа: `/start` в проде отвечает через релей. Из шага 5.3: приложение Dokploy типа Docker с образом `ghcr.io/lenar-e/coffeeloyaltybot:latest`; URL webhook Dokploy → секрет репозитория `DOKPLOY_WEBHOOK_URL`; **[Проверить]** что простой `POST` без тела на webhook Dokploy для Docker-приложения запускает деплой и что пакет в GHCR публичный (иначе — логин в registry в Dokploy с токеном `read:packages`). Из шага 5.2: `Telegram__ApiBaseUrl=https://<RELAY_DOMAIN>` в переменных приложения, IP сервера в РФ — в `RELAY_ALLOWED_IPS` релея (`deploy/relay/README.md`). Из шага 5.1: проверка здоровья контейнера по `/health/live` — средствами Dokploy (в chiseled-образе нет curl для `HEALTHCHECK`); в строке подключения на сервере — `Gss Encryption Mode=Disable`.
 
 ---
 

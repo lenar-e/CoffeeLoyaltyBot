@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 5.3 — Деплой по push в `main`
+- **Шаг:** 5.4 — Инструкция по серверу
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -38,6 +38,12 @@ _Пока нет._
   - ADR: ...
   - Заметки: ...
 ```
+
+- **2026-12-07 · 5.3 · `ci: publish image and trigger deployment`**
+  - Решения: `ci.yml` переиспользуемый (`pull_request`, `workflow_call`, `workflow_dispatch`), push в `main` обслуживает `deploy.yml`: `test` (uses: ci.yml) → `publish` → `deploy`, тесты идут один раз; push только с `*.md` не деплоится, ручной запуск — `workflow_dispatch`; `publish` только на `main` (ручной запуск на другой ветке — только тесты); образ `ghcr.io/<owner>/<repo>` (metadata-action приводит к нижнему регистру) с тегами `sha-<короткий хэш>` и `latest`, `linux/amd64`, кэш слоёв `type=gha`; вход в GHCR по `GITHUB_TOKEN`, `packages: write` только у `publish`; webhook — `POST` на секрет `DOKPLOY_WEBHOOK_URL`, без секрета — warning и пропуск; `concurrency: deploy` без отмены начатого деплоя; версии actions — актуальные мажорные (build-push v7, login v4, metadata v6, setup-buildx v4), checkout@v5 как в `ci.yml`.
+  - Допущения: —
+  - ADR: —
+  - Заметки: репозиторий публичный — пакет GHCR, вероятно, тоже публичный, Dokploy скачает без логина; **[Проверить]** в 5.4 поведение webhook Dokploy для Docker-приложения на простой `POST` и видимость пакета; workflow проверен только `actionlint` — настоящий прогон после push.
 
 - **2026-12-06 · 5.2 · `chore: add Telegram API relay configuration`**
   - Решения: HTTPS на поддомене с автоматическим сертификатом Let's Encrypt, код приложения не меняется; Caddy из официального apt-репозитория (systemd), Caddyfile в `/etc/caddy`; домен и разрешённые IP — переменные `RELAY_DOMAIN`, `RELAY_ALLOWED_IPS` в systemd override, не в git; пропускаем только `remote_ip` из списка и пути `/bot*` (файлы `/file/bot*` не нужны), остальное — `abort`; журнал доступа не включён, `http.log.error` (URL с токеном) исключён глобально; `header_up Host api.telegram.org`, `X-Forwarded-For/Host/Proto` удаляются; firewall — 22, 80 (ACME HTTP-01), 443; проверка с сервера через `read -s TOKEN`, чтобы токен не попал в историю; приложение подключается `Telegram__ApiBaseUrl`.
