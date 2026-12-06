@@ -125,6 +125,26 @@ CoffeeLoyaltyBot/
    dotnet test
    ```
 
+### Запуск в Docker-образе
+
+Так приложение работает на сервере: образ из `Dockerfile`, окружение Production (`.env` приложение не читает, переменные передаёт `docker run`). Сначала остановите `dotnet run`: второй экземпляр не возьмёт advisory lock (ADR-027), а два процесса с одним токеном бота мешают друг другу.
+
+```powershell
+docker build -t coffee-loyalty-bot:local .
+```
+
+```powershell
+docker run --rm --name coffee-loyalty-bot --env-file .env -e "ConnectionStrings__Postgres=Host=host.docker.internal;Port=5432;Database=coffee_loyalty;Username=app;Password=<POSTGRES_PASSWORD из .env>;Gss Encryption Mode=Disable" -p 127.0.0.1:8080:8080 coffee-loyalty-bot:local
+```
+
+Внутри контейнера `localhost` — сам контейнер, поэтому до PostgreSQL из `docker compose` он ходит через `host.docker.internal`. Проверка (в другом окне):
+
+```powershell
+curl.exe http://localhost:8080/health/ready
+```
+
+Остановка: `Ctrl+C` (контейнер удалится сам, `--rm`).
+
 ## Развёртывание
 
 Push в `main` → GitHub Actions собирает и тестирует проект, публикует Docker-образ в GHCR и дёргает webhook Dokploy. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).

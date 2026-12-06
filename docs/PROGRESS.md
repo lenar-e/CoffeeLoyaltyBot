@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 5.1 — Dockerfile
+- **Шаг:** 5.2 — Релей к Telegram
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -38,6 +38,12 @@ _Пока нет._
   - ADR: ...
   - Заметки: ...
 ```
+
+- **2026-12-06 · 5.1 · `build: add Dockerfile`**
+  - Решения: multi-stage `sdk:10.0` → `aspnet:10.0-noble-chiseled-extra` (tzdata для `Cafe:TimeZone`, ICU для русской культуры); слой restore кэшируется: сначала `*.csproj`, `global.json`, `Directory.*.props`, `.editorconfig` (стиль — часть сборки); `publish -c Release --no-restore -p:UseAppHost=false`, тесты в образе не запускаем (их запускает CI); пользователь `app` (UID 1654) явно через `USER $APP_UID`, `EXPOSE 8080`; `.dockerignore` — allow-list (`src/` и файлы сборки, без `bin/obj`); `HEALTHCHECK` нет — в chiseled нет curl, проверка `/health/live` в Dokploy (5.4); локальный запуск — `docker run --env-file .env` с `Host=host.docker.internal`, команды в README, `docker-compose.yml` не меняли; «Cannot load library libgssapi_krb5.so.2» от Npgsql убираем через `Gss Encryption Mode=Disable` в строке подключения (`.env.example`, README, сервер — 5.4), код не меняли.
+  - Допущения: —
+  - ADR: —
+  - Заметки: образ SDK `10.0` = 10.0.404, `global.json` (10.0.403, `latestFeature`) его принимает; проверено вручную: `/health/live` и `/health/ready` = 200 в Production, второй контейнер завершается с кодом 1 (lock), `docker stop` — штатная остановка с кодом 0 и снятием lock.
 
 - **2026-12-06 · 4.4 · `feat(telegram): add sender with rate limiting and error handling`**
   - Решения: `ITelegramSender.SendAsync(chatId, Screen, ct)` → `SendResult` (`Sent`, `BotBlocked`); `TelegramSender` — singleton, общий `TokenBucketRateLimiter` 30/с с очередью 1000 (переполнение → `InvalidOperationException`), лимита на чат нет; любой 403 → `BotBlocked` без разбора текста, Information-лог без chat id; sender в БД не ходит — `MarkBotBlocked` делает вызывающий сервис (шаг 10.1 поправлен); 429 повторяет встроенный механизм Telegram.Bot (`RetryThreshold = 60`, `RetryCount = 3`, заданы явно в `AddTelegram`), своего повтора нет, 429 до sender — исключение; остальные ошибки — исключения; `answerCallbackQuery` остаётся вызовом `ITelegramBotClient`; ограничитель передаётся в конструктор (`TelegramSender.CreateRateLimiter()`), sender владеет им и освобождает; `SendScreenAsync` удалён.

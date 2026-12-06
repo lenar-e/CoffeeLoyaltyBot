@@ -1,0 +1,14 @@
+# Allow-list: the build context gets only what the Dockerfile needs.
+# Anything new (secrets, .env, local tools) stays out of the image unless it is added here on purpose.
+*
+
+!src/
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+# Code style rules are part of the build (EnforceCodeStyleInBuild + TreatWarningsAsErrors).
+!.editorconfig
+
+# Local build output inside src/ would overwrite the restore results of the container.
+**/bin/
+**/obj/

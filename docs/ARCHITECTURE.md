@@ -882,6 +882,13 @@ GitHub (push в main)
 - релей закрыт по IP-allowlist, иначе это открытый прокси;
 - Docker-образ: multi-stage сборка, runtime на `aspnet` (chiseled), запуск не от root.
 
+**Docker-образ** (`Dockerfile`, шаг 5.1):
+- стадия `sdk:10.0`: сначала только `*.csproj`, `global.json`, `Directory.*.props`, `.editorconfig` и `dotnet restore` — слой кэшируется, пока не меняются зависимости; затем исходники и `dotnet publish -c Release`. Тесты в образе не запускаются — это делает CI до сборки;
+- runtime `aspnet:10.0-noble-chiseled-extra`: без shell и пакетного менеджера, пользователь `app` (UID 1654), порт 8080 (`ASPNETCORE_HTTP_PORTS`). Вариант `-extra` содержит tzdata (без неё не пройдёт валидация `Cafe:TimeZone`) и ICU (русская культура для дат и сумм);
+- `.dockerignore` — allow-list: в контекст сборки попадают только `src/` и файлы настроек сборки, поэтому `.env` и прочие локальные файлы в образ не попадут, даже если появятся новые;
+- `HEALTHCHECK` в образе нет (в chiseled нет curl): проверку `/health/live` задаёт платформа запуска (Dokploy, шаг 5.4);
+- в строке подключения — `Gss Encryption Mode=Disable`: Kerberos не используем, а без этого Npgsql в chiseled-образе пишет в лог «Cannot load library libgssapi_krb5.so.2».
+
 ---
 
 ## 14. Безопасность и закон
