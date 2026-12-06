@@ -163,11 +163,11 @@
 - **Коммит:** `feat(telegram): route updates and add help screen`
 - **Обратить внимание:** роутер — обычный `switch` с pattern matching. Обработчики регистрируются в DI как scoped. Роутер вызывается из `TelegramPollingService.ProcessUpdateAsync` (scope уже создаётся там). Бот отвечает только в личных чатах. Команда разбирается с учётом `/help@BotName` и аргументов `/start payload`. Тест «ядовитый апдейт не останавливает остальные»: отправка падает на одном апдейте, гость получает «Что-то пошло не так», следующий апдейт обрабатывается. `CallbackData` не создан — появится в 6.2 с первой inline-кнопкой.
 
-### [ ] 4.3. Защита от второго экземпляра
-- **Цель:** при старте взять `pg_try_advisory_lock`; без него не запускать миграции, бота и задачи (ADR-010).
-- **Файлы:** `App/Infrastructure/SingleInstanceLock.cs`, `App/Infrastructure/DatabaseMigrator.cs`, `App/Telegram/TelegramPollingService.cs`, `App/Program.cs`, `tests/.../IntegrationTests/Infrastructure/SingleInstanceLockTests.cs`.
+### [x] 4.3. Защита от второго экземпляра
+- **Цель:** при старте взять `pg_try_advisory_lock`; без него не запускать миграции, бота и задачи (ADR-010, ADR-027).
+- **Файлы:** `App/Infrastructure/SingleInstanceLock.cs`, `App/Program.cs` (регистрация первым hosted service), `tests/.../IntegrationTests/Infrastructure/SingleInstanceLockTests.cs`, `tests/.../IntegrationTests/Infrastructure/TestApplication.cs` (общая настройка приложения для тестов), `tests/.../IntegrationTests/HealthEndpointsTests.cs`, `docs/DECISIONS.md` (ADR-027), `docs/ARCHITECTURE.md` (раздел о деплое). `DatabaseMigrator` и `TelegramPollingService` менять не понадобилось: порядок задаёт регистрация.
 - **Коммит:** `feat: acquire PostgreSQL advisory lock before starting workers`
-- **Обратить внимание:** advisory lock живёт, пока живо **соединение**, поэтому держим отдельное `NpgsqlConnection` на всё время работы, а не из пула EF. Тест: второй захват на другом соединении возвращает `false`.
+- **Обратить внимание:** advisory lock живёт, пока живо **соединение**, поэтому держим отдельное `NpgsqlConnection` на всё время работы, а не из пула EF, и с `Pooling=false`: «закрытое» соединение из пула остаётся открытым вместе с lock (тест это ловит). Hosted services стартуют по порядку регистрации и останавливаются в обратном — lock снимается последним. Lock занят → хост не стартует, код выхода 1 (ADR-027). Через `WebApplicationFactory` исключение старта не видно (его ловит `catch` в `Program`), поэтому порядок проверяется тестом на список `IHostedService`.
 
 ### [ ] 4.4. Отправка сообщений: `TelegramSender`
 - **Цель:** единая точка отправки: 429 → ждать `retry_after`, 403 → событие «бот заблокирован», общий лимит скорости.
@@ -421,7 +421,7 @@
 
 ### [ ] 12.2. Health checks синхронизации
 - **Цель:** `/health/ready` учитывает свежесть синхронизации и advisory lock.
-- **Файлы:** `App/Infrastructure/Health/SyncFreshnessHealthCheck.cs`, `App/Program.cs`.
+- **Файлы:** `App/Infrastructure/Health/SyncFreshnessHealthCheck.cs`, `App/Infrastructure/Health/SingleInstanceLockHealthCheck.cs` (соединение `SingleInstanceLock` живо — при обрыве PostgreSQL молча снимает lock), `App/Infrastructure/SingleInstanceLock.cs`, `App/Program.cs`.
 - **Коммит:** `feat: report sync freshness in readiness check`
 - **Обратить внимание:** liveness не должен зависеть от внешних систем, иначе оркестратор будет перезапускать здоровый процесс при сбое Quick Resto.
 

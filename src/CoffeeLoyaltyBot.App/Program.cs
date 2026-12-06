@@ -25,8 +25,14 @@ try
     builder.Services.AddCafeTime();
     builder.Services.AddDatabase(builder.Configuration);
 
-    // Registered first: hosted services start in order, so the schema is current
-    // before anything else (the bot, background jobs) touches the database.
+    // Hosted services start in registration order, each after the previous one finished starting.
+    // First the single-instance lock (ADR-010): a second copy fails here, before it touches anything.
+    // The connection string is not null: AddDatabase above has already checked it.
+    builder.Services.AddHostedService(serviceProvider => new SingleInstanceLock(
+        serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(DataServiceCollectionExtensions.ConnectionStringName)!,
+        serviceProvider.GetRequiredService<ILogger<SingleInstanceLock>>()));
+
+    // Then migrations: the schema is current before the bot and background jobs touch the database.
     builder.Services.AddHostedService<DatabaseMigrator>();
     builder.Services.AddTelegram();
 

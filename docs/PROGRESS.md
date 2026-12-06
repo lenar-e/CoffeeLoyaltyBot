@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 4.3 — Защита от второго экземпляра
+- **Шаг:** 4.4 — Отправка сообщений: `TelegramSender`
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -39,6 +39,11 @@ _Пока нет._
   - Заметки: ...
 ```
 
+- **2026-12-06 · 4.3 · `feat: acquire PostgreSQL advisory lock before starting workers`**
+  - Решения: lock занят → `StartAsync` бросает `InvalidOperationException`, хост не стартует (Fatal, код выхода 1), а не «работает с ready = 503» — hosted services стартуют до HTTP-сервера; `SingleInstanceLock` — первый hosted service (`IHostedService`, `IAsyncDisposable`), миграции и polling не меняли — порядок задаёт регистрация; своё `NpgsqlConnection` с `Pooling=false` и `ApplicationName` для `pg_stat_activity`, держится всё время работы, `StopAsync` закрывает его; ключ — константа `LockKey = 0x436F_6666_6565` («Coffee»); обрыв соединения сейчас не отслеживаем — health check lock в 12.2; настройка тестового приложения вынесена в `TestApplication.Create`.
+  - Допущения: —
+  - ADR: ADR-027 (вторая копия падает при старте), ADR-010 помечен «уточнено».
+  - Заметки: 138 тестов (+3 интеграционных); `Pooling=true` и регистрация lock после мигратора ловятся тестами; исключение старта через `WebApplicationFactory` не видно (`catch` в `Program` + `ObjectDisposedException` у фабрики) — проверяем порядок `IHostedService`; вручную: lock из `psql` → «Another copy of the application is already running», код 1, без миграций и polling; в ходе ручной проверки один запуск со старой сборкой минуту работал с тестовым ботом (polling).
 - **2026-12-06 · 4.2 · `feat(telegram): route updates and add help screen`**
   - Решения: `UpdateRouter` — `switch` с pattern matching, вызывается из `ProcessUpdateAsync` в scope апдейта; роутер и обработчики scoped (`AddUpdateHandlers`); только личные чаты, группы и каналы пропускаются (Debug-лог); команда — без регистра, `@BotName` и аргументов (`ParseCommand`); `/start` пока = приветствие + справка без меню (в 6.2 станет регистрацией); неизвестное сообщение — подсказка, неизвестный callback — `AnswerCallbackQuery` (`FallbackHandler`); `CallbackData` не создаём до 6.2 (YAGNI); экран — `Screen(Text, Markup)`, HTML; отправка до 4.4 — расширение `SendScreenAsync`; при сбое обработки гостю «Что-то пошло не так» из `CommonScreens`, сбой и этой отправки — Warning; `SetMyCommands` (`/start`, `/help` из `CommandList`) при старте polling, сбой — Warning; текст справки строит список команд из `CommandList`.
   - Допущения: [Допущение] текст `/help` — черновик без цифр и ссылок; ссылки — в 6.1, финальный текст — в 13.2.
