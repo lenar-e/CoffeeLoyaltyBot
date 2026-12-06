@@ -12,15 +12,17 @@ public sealed class UpdateRouterTests : IDisposable
     private const long ChatId = 100;
 
     private readonly FakeTelegramBotClient _bot = new(TimeProvider.System);
+    private readonly TelegramSender _sender;
     private readonly UpdateRouter _router;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     public UpdateRouterTests()
     {
+        _sender = new TelegramSender(_bot, TelegramSender.CreateRateLimiter(), NullLogger<TelegramSender>.Instance);
         _router = new UpdateRouter(
-            new StartHandler(_bot),
-            new HelpHandler(_bot),
-            new FallbackHandler(_bot),
+            new StartHandler(_sender),
+            new HelpHandler(_sender),
+            new FallbackHandler(_sender, _bot),
             NullLogger<UpdateRouter>.Instance);
     }
 
@@ -106,7 +108,11 @@ public sealed class UpdateRouterTests : IDisposable
         CommandList.All.ShouldAllBe(command => text.Contains($"/{command.Command} — {command.Description}"));
     }
 
-    public void Dispose() => _bot.Dispose();
+    public void Dispose()
+    {
+        _sender.Dispose();
+        _bot.Dispose();
+    }
 
     private static Update PrivateMessage(string? text) => new()
     {

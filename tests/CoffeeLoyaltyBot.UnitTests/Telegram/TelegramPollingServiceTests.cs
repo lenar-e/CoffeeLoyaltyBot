@@ -1,6 +1,7 @@
 using CoffeeLoyaltyBot.App.Telegram;
 using CoffeeLoyaltyBot.App.Telegram.Screens;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -23,10 +24,16 @@ public sealed class TelegramPollingServiceTests : IDisposable
         _services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<ITelegramBotClient>(_bot)
+            .AddSingleton<ITelegramSender>(serviceProvider => new TelegramSender(
+                _bot, TelegramSender.CreateRateLimiter(), serviceProvider.GetRequiredService<ILogger<TelegramSender>>()))
             .AddUpdateHandlers()
             .BuildServiceProvider();
         _service = new TelegramPollingService(
-            _bot, _services.GetRequiredService<IServiceScopeFactory>(), _time, _logger);
+            _bot,
+            _services.GetRequiredService<ITelegramSender>(),
+            _services.GetRequiredService<IServiceScopeFactory>(),
+            _time,
+            _logger);
     }
 
     [Theory]

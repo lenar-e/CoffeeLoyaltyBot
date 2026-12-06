@@ -169,11 +169,11 @@
 - **Коммит:** `feat: acquire PostgreSQL advisory lock before starting workers`
 - **Обратить внимание:** advisory lock живёт, пока живо **соединение**, поэтому держим отдельное `NpgsqlConnection` на всё время работы, а не из пула EF, и с `Pooling=false`: «закрытое» соединение из пула остаётся открытым вместе с lock (тест это ловит). Hosted services стартуют по порядку регистрации и останавливаются в обратном — lock снимается последним. Lock занят → хост не стартует, код выхода 1 (ADR-027). Через `WebApplicationFactory` исключение старта не видно (его ловит `catch` в `Program`), поэтому порядок проверяется тестом на список `IHostedService`.
 
-### [ ] 4.4. Отправка сообщений: `TelegramSender`
-- **Цель:** единая точка отправки: 429 → ждать `retry_after`, 403 → событие «бот заблокирован», общий лимит скорости.
-- **Файлы:** `App/Telegram/ITelegramSender.cs`, `App/Telegram/TelegramSender.cs`, `App/Telegram/Handlers/*` и `TelegramPollingService` (сообщение об ошибке) — перевести на sender, `App/Telegram/TelegramBotClientExtensions.cs` (`SendScreenAsync`) — удалить.
+### [x] 4.4. Отправка сообщений: `TelegramSender`
+- **Цель:** единая точка отправки сообщений: общий лимит скорости, 403 → результат `BotBlocked`. 429 повторяет сам клиент Telegram.Bot (`RetryThreshold = 60`, `RetryCount = 3`).
+- **Файлы:** `App/Telegram/ITelegramSender.cs`, `SendResult.cs`, `TelegramSender.cs`, `App/Telegram/TelegramServiceCollectionExtensions.cs` (sender-singleton, опции повтора 429), `App/Telegram/Handlers/*` и `TelegramPollingService` (сообщение об ошибке) — переведены на sender, `App/Telegram/TelegramBotClientExtensions.cs` — удалён; тесты `UnitTests/Telegram/TelegramSenderTests.cs`, `UpdateRouterTests.cs`, `TelegramPollingServiceTests.cs`, `docs/ARCHITECTURE.md` (6.4).
 - **Коммит:** `feat(telegram): add sender with rate limiting and error handling`
-- **Обратить внимание:** `System.Threading.RateLimiting.TokenBucketRateLimiter`. Результат отправки — enum (`Sent`, `BotBlocked`), а не исключение: блокировка — ожидаемый исход (ADR-020).
+- **Обратить внимание:** `System.Threading.RateLimiting.TokenBucketRateLimiter` (30/с, очередь). Результат отправки — enum (`Sent`, `BotBlocked`), а не исключение: блокировка — ожидаемый исход (ADR-020). Sender не ходит в БД: `MarkBotBlocked` делает вызывающий сервис. Telegram.Bot 22 сам повторяет 429 — свой повтор поверх дал бы до 9 попыток. В тесте ограничителя `TryReplenish()` при `AutoReplenishment = false` всё равно ждёт реальный `ReplenishmentPeriod`, поэтому в тесте период — 1 тик. `answerCallbackQuery` идёт мимо sender (это не сообщение).
 
 ---
 
@@ -340,8 +340,8 @@
 ## Этап 10. Приватность
 
 ### [ ] 10.1. Отписка `/stop` и настройки
-- **Цель:** экран «⚙️ Настройки» (подписка вкл/выкл, удаление); `/stop` отзывает согласие на рекламу немедленно; 403 при отправке → `BotBlockedAt`.
-- **Файлы:** `App/Features/Privacy/PrivacyService.cs`, `App/Telegram/Handlers/SettingsHandler.cs`, `App/Telegram/Screens/SettingsScreen.cs`, `Domain/Guests/Guest.cs`, `App/Telegram/TelegramSender.cs`.
+- **Цель:** экран «⚙️ Настройки» (подписка вкл/выкл, удаление); `/stop` отзывает согласие на рекламу немедленно; `SendResult.BotBlocked` при отправке → `Guest.MarkBotBlocked` (делает вызывающий сервис, sender в БД не ходит — шаг 4.4).
+- **Файлы:** `App/Features/Privacy/PrivacyService.cs`, `App/Telegram/Handlers/SettingsHandler.cs`, `App/Telegram/Screens/SettingsScreen.cs`, `Domain/Guests/Guest.cs`.
 - **Коммит:** `feat(privacy): add settings screen and unsubscribe`
 - **Обратить внимание:** гость снова написал боту → снять `BotBlockedAt`.
 

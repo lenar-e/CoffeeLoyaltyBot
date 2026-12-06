@@ -9,7 +9,10 @@ public static class TelegramServiceCollectionExtensions
 {
     private const string HttpClientName = "Telegram";
 
-    /// <summary>Registers the Bot API client, the update router with its handlers and the long polling service.</summary>
+    /// <summary>
+    /// Registers the Bot API client, the message sender, the update router with its handlers
+    /// and the long polling service.
+    /// </summary>
     public static IServiceCollection AddTelegram(this IServiceCollection services)
     {
         services.AddHttpClient(HttpClientName)
@@ -26,8 +29,21 @@ public static class TelegramServiceCollectionExtensions
         {
             var options = serviceProvider.GetRequiredService<IOptions<TelegramOptions>>().Value;
             var httpClient = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName);
-            return new TelegramBotClient(new TelegramBotClientOptions(options.BotToken, options.ApiBaseUrl), httpClient);
+            var clientOptions = new TelegramBotClientOptions(options.BotToken, options.ApiBaseUrl)
+            {
+                // 429 "retry after X": the client waits X seconds and repeats the request, if X <= 60 s,
+                // at most 3 times (the library defaults, set explicitly). TelegramSender does not retry on its own.
+                RetryThreshold = 60,
+                RetryCount = 3,
+            };
+            return new TelegramBotClient(clientOptions, httpClient);
         });
+
+        // One instance for the whole app: the rate limit is shared by all chats and background jobs.
+        services.AddSingleton<ITelegramSender>(serviceProvider => new TelegramSender(
+            serviceProvider.GetRequiredService<ITelegramBotClient>(),
+            TelegramSender.CreateRateLimiter(),
+            serviceProvider.GetRequiredService<ILogger<TelegramSender>>()));
 
         services.AddUpdateHandlers();
         services.AddHostedService<TelegramPollingService>();

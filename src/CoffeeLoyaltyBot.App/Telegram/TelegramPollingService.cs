@@ -16,6 +16,7 @@ namespace CoffeeLoyaltyBot.App.Telegram;
 /// </remarks>
 public sealed class TelegramPollingService(
     ITelegramBotClient bot,
+    ITelegramSender sender,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     ILogger<TelegramPollingService> logger) : BackgroundService
@@ -128,7 +129,8 @@ public sealed class TelegramPollingService(
 
         try
         {
-            await bot.SendScreenAsync(chat.Id, CommonScreens.Error(), cancellationToken);
+            // A blocked bot is not worth a warning here: the guest cannot see the message anyway.
+            await sender.SendAsync(chat.Id, CommonScreens.Error(), cancellationToken);
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

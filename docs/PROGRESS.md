@@ -6,12 +6,12 @@
 
 ## Текущий шаг
 
-- **Шаг:** 4.4 — Отправка сообщений: `TelegramSender`
+- **Шаг:** 5.1 — Dockerfile
 - **Статус:** not-started
 
 ## Решения по текущему шагу
 
-_Пока нет._ Сюда записываются ответы из grill-me сразу после каждого ответа.
+_Пока нет._
 
 ## Допущения по текущему шагу
 
@@ -38,6 +38,12 @@ _Пока нет._
   - ADR: ...
   - Заметки: ...
 ```
+
+- **2026-12-06 · 4.4 · `feat(telegram): add sender with rate limiting and error handling`**
+  - Решения: `ITelegramSender.SendAsync(chatId, Screen, ct)` → `SendResult` (`Sent`, `BotBlocked`); `TelegramSender` — singleton, общий `TokenBucketRateLimiter` 30/с с очередью 1000 (переполнение → `InvalidOperationException`), лимита на чат нет; любой 403 → `BotBlocked` без разбора текста, Information-лог без chat id; sender в БД не ходит — `MarkBotBlocked` делает вызывающий сервис (шаг 10.1 поправлен); 429 повторяет встроенный механизм Telegram.Bot (`RetryThreshold = 60`, `RetryCount = 3`, заданы явно в `AddTelegram`), своего повтора нет, 429 до sender — исключение; остальные ошибки — исключения; `answerCallbackQuery` остаётся вызовом `ITelegramBotClient`; ограничитель передаётся в конструктор (`TelegramSender.CreateRateLimiter()`), sender владеет им и освобождает; `SendScreenAsync` удалён.
+  - Допущения: —
+  - ADR: —
+  - Заметки: встроенный повтор 429 ждёт по реальным часам, модульным тестом не проверяется; в .NET 10 `TokenBucketRateLimiter.TryReplenish()` при `AutoReplenishment = false` не добавляет токены, пока не прошёл реальный `ReplenishmentPeriod` — в тестах период 1 тик.
 
 - **2026-12-06 · 4.3 · `feat: acquire PostgreSQL advisory lock before starting workers`**
   - Решения: lock занят → `StartAsync` бросает `InvalidOperationException`, хост не стартует (Fatal, код выхода 1), а не «работает с ready = 503» — hosted services стартуют до HTTP-сервера; `SingleInstanceLock` — первый hosted service (`IHostedService`, `IAsyncDisposable`), миграции и polling не меняли — порядок задаёт регистрация; своё `NpgsqlConnection` с `Pooling=false` и `ApplicationName` для `pg_stat_activity`, держится всё время работы, `StopAsync` закрывает его; ключ — константа `LockKey = 0x436F_6666_6565` («Coffee»); обрыв соединения сейчас не отслеживаем — health check lock в 12.2; настройка тестового приложения вынесена в `TestApplication.Create`.
