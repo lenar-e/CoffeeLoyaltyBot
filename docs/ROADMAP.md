@@ -215,17 +215,17 @@
 
 ## Этап 6. Регистрация (без Quick Resto)
 
-### [ ] 6.1. Юридические страницы
-- **Цель:** статические страницы политики, согласий, правил (пока черновики-заглушки с пометкой «черновик»).
-- **Файлы:** `App/wwwroot/legal/privacy.html`, `consent-pd.html`, `consent-marketing.html`, `rules.html`, `App/Program.cs` (`UseStaticFiles`).
+### [x] 6.1. Юридические страницы
+- **Цель:** статические страницы политики, согласий, правил (черновики со структурой документа и фактами из ARCHITECTURE, с пометкой «Черновик»).
+- **Файлы:** `App/wwwroot/legal/privacy.html`, `consent-pd.html`, `consent-marketing.html`, `rules.html`, `legal.css`, `App/Program.cs` (`UseRewriter` + `UseStaticFiles`), `tests/.../IntegrationTests/LegalPagesTests.cs`, `docs/deployment.md` (домен приложения), `docs/ARCHITECTURE.md` (13, 14.4).
 - **Коммит:** `feat: serve legal documents as static pages`
-- **Обратить внимание:** версия документа указывается на странице и совпадает с `Documents:*Version` в настройках — её сохраняем в согласии. Из шага 5.4: приложению в Dokploy впервые нужен домен с HTTPS (Domains, порт 8080) — дописать в `docs/deployment.md` и чек-лист безопасности.
+- **Обратить внимание:** версия документа указывается на странице и совпадает с `Documents:*Version` в настройках — её сохраняем в согласии. Адреса без `.html` — правило `UseRewriter`. Редакция на странице — видимая «Редакция от …» и `<meta name="document-version">` (тест проверяет, что они совпадают). Домен приложения с HTTPS описан в `docs/deployment.md`.
 
 ### [ ] 6.2. Шаг 1: согласие на обработку ПДн
 - **Цель:** `/start` → экран со ссылками и кнопкой «Согласен» → гость `AwaitingContact` + согласие → запрос контакта.
 - **Файлы:** `App/Features/Registration/RegistrationService.cs`, `App/Features/Registration/RegistrationResult.cs`, `App/Telegram/Handlers/StartHandler.cs`, `App/Telegram/Handlers/ConsentHandler.cs`, `App/Telegram/Screens/RegistrationScreens.cs`, `App/Telegram/CallbackData.cs` (первая константа `consent:pd`; `callback_data` ≤ 64 байт), `App/Telegram/UpdateRouter.cs`, `App/Options/DocumentsOptions.cs`.
 - **Коммит:** `feat(registration): record personal data consent`
-- **Обратить внимание:** повторное нажатие кнопки не создаёт второго гостя (идемпотентность по `TelegramUserId`). Повторный `/start` продолжает с текущего шага. Payload `cafe_<id>` пока только логируем.
+- **Обратить внимание:** из шага 6.1: `Documents:PersonalDataConsentVersion` и `MarketingConsentVersion` должны совпадать с `<meta name="document-version">` страниц `consent-pd` и `consent-marketing` (сейчас `2026-12-07`) — добавить интеграционный тест на это совпадение (`LegalPagesTests`). Ссылки на страницы строятся из `Cafe:LegalBaseUrl`. Повторное нажатие кнопки не создаёт второго гостя (идемпотентность по `TelegramUserId`). Повторный `/start` продолжает с текущего шага. Payload `cafe_<id>` пока только логируем.
 
 ### [ ] 6.3. Шаг 2: контакт
 - **Цель:** принять контакт, проверить, что он свой, нормализовать телефон → `PendingLink`. Пока без Quick Resto: экран «Почти готово».
@@ -451,7 +451,7 @@
 - **Цель:** заменить черновики текстами от юриста, обновить версии документов.
 - **Файлы:** `App/wwwroot/legal/*.html`, `App/appsettings.json` (`Documents`).
 - **Коммит:** `docs: publish final legal documents`
-- **Обратить внимание:** смена версии не требует повторного согласия от уже зарегистрированных, если юрист не скажет иначе.
+- **Обратить внимание:** смена версии не требует повторного согласия от уже зарегистрированных, если юрист не скажет иначе. Из шага 6.1: убрать баннер «Черновик» и `<meta name="robots" content="noindex">`, заполнить все `[…]`, обновить редакцию в `<meta name="document-version">`, в «Редакция от …» и в `Documents:*Version` (тест сверяет их).
 
 ### [ ] 13.3. Чек-лист запуска
 - **Цель:** ручной сквозной сценарий на тестовом облаке + проверка бэкапа и восстановления + проверка алертов.

@@ -5,6 +5,7 @@ using CoffeeLoyaltyBot.App.Infrastructure.Configuration;
 using CoffeeLoyaltyBot.App.Options;
 using CoffeeLoyaltyBot.App.Telegram;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Rewrite;
 using Serilog;
 
 // Bootstrap logger: records errors that happen before the configured logger exists
@@ -42,6 +43,11 @@ try
     var app = builder.Build();
 
     app.UseSerilogRequestLoggingWithLevels();
+
+    // Legal documents (ARCHITECTURE 14.4): static pages from wwwroot/legal. The bot links to them without ".html"
+    // (/legal/privacy), so the address does not depend on how a page is stored; the rewrite maps it to the file.
+    app.UseRewriter(new RewriteOptions().AddRewrite(@"^legal/([a-z-]+)$", "legal/$1.html", skipRemainingRules: true));
+    app.UseStaticFiles();
 
     // Liveness: the process is up and serving HTTP. It deliberately runs no checks,
     // so an outage of the database or Quick Resto never makes the container restart.
