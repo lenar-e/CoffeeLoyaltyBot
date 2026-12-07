@@ -873,12 +873,15 @@ GitHub (push в main)
 
 **Один экземпляр (ADR-010).** Long polling Telegram и фоновые задачи не рассчитаны на несколько копий: две копии получают конфликт `getUpdates` и отправляют дубли предложений. Кроме настройки «1 реплика» добавляем страховку в коде: при старте приложение берёт **advisory lock в PostgreSQL** (`pg_try_advisory_lock`) — `Infrastructure/SingleInstanceLock`, первый hosted service, на своём соединении без пула, которое живёт всё время работы. Не удалось — хост не стартует (Fatal, код выхода 1), миграции, бот и задачи не запускаются (ADR-027). Стоит ~30 строк и защищает от ручного `docker run` рядом с работающим контейнером.
 
+Пошаговая настройка сервера, бэкапов, автодеплоя и отката — [deployment.md](deployment.md) (шаг 5.4).
+
 **Требования к серверу:** 2 vCPU, 4 ГБ RAM (Dokploy и GlitchTip занимают часть), 40 ГБ SSD, Ubuntu 24.04 LTS.
 
 **Обязательно:**
 - SSH только по ключу, firewall (открыты 22, 80, 443);
 - бэкапы базы ежедневно, хранение 30 дней, раз в месяц проверка восстановления;
-- панель Dokploy за паролем и, по возможности, IP-allowlist;
+- панель Dokploy только по HTTPS-домену, доступ по `IP:3000` закрыт, сложный пароль и 2FA. IP-allowlist на панель невозможен: через неё приходит webhook деплоя из GitHub Actions (адреса не постоянны);
+- PostgreSQL и приложение без опубликованных портов (порты Docker обходят ufw); домен приложения — с шага 6.1 (`/legal`);
 - релей закрыт по IP-allowlist, иначе это открытый прокси;
 - Docker-образ: multi-stage сборка, runtime на `aspnet` (chiseled), запуск не от root.
 
@@ -886,7 +889,7 @@ GitHub (push в main)
 - стадия `sdk:10.0`: сначала только `*.csproj`, `global.json`, `Directory.*.props`, `.editorconfig` и `dotnet restore` — слой кэшируется, пока не меняются зависимости; затем исходники и `dotnet publish -c Release`. Тесты в образе не запускаются — это делает CI до сборки;
 - runtime `aspnet:10.0-noble-chiseled-extra`: без shell и пакетного менеджера, пользователь `app` (UID 1654), порт 8080 (`ASPNETCORE_HTTP_PORTS`). Вариант `-extra` содержит tzdata (без неё не пройдёт валидация `Cafe:TimeZone`) и ICU (русская культура для дат и сумм);
 - `.dockerignore` — allow-list: в контекст сборки попадают только `src/` и файлы настроек сборки, поэтому `.env` и прочие локальные файлы в образ не попадут, даже если появятся новые;
-- `HEALTHCHECK` в образе нет (в chiseled нет curl): проверку `/health/live` задаёт платформа запуска (Dokploy, шаг 5.4);
+- `HEALTHCHECK` в образе нет (в chiseled нет curl). Health check Dokploy — тоже команда внутри контейнера, поэтому пока его нет: упавшее приложение завершается с кодом 1 и перезапускается restart policy, `/health/ready` проверяется вручную после деплоя (`docs/deployment.md`); пересмотреть в шаге 12.2;
 - в строке подключения — `Gss Encryption Mode=Disable`: Kerberos не используем, а без этого Npgsql в chiseled-образе пишет в лог «Cannot load library libgssapi_krb5.so.2».
 
 **Релей к Telegram** (`deploy/relay/Caddyfile`, инструкция — `deploy/relay/README.md`, шаг 5.2):

@@ -6,7 +6,7 @@
 
 ## Текущий шаг
 
-- **Шаг:** 5.4 — Инструкция по серверу
+- **Шаг:** 6.1 — Юридические страницы (шаг 5.5 отложен до появления серверов — см. «Заметки на будущее»)
 - **Статус:** not-started
 
 ## Решения по текущему шагу
@@ -25,6 +25,7 @@ _Пока нет._
 
 Идеи и находки, которые относятся к следующим шагам и не реализуются сейчас (YAGNI).
 
+- Шаг 5.5 «Первый деплой по инструкции» ждёт серверов и домена (В-10, ответ 2026-12-07: пока нет). Он не блокирует этап 6: когда серверы появятся, запустите `/next-step 5.5`.
 - К первому релизу для гостей (после этапа 9): добавить в ROADMAP шаг с `CHANGELOG.md` в формате Keep a Changelog — «что нового в версии» для владельца и для откатов; собирать из сообщений Conventional Commits.
 
 ## Журнал
@@ -38,6 +39,12 @@ _Пока нет._
   - ADR: ...
   - Заметки: ...
 ```
+
+- **2026-12-07 · 5.4 · `docs: describe server setup and deployment`**
+  - Решения: В-10 отвечен — серверов и домена пока нет, пишем инструкцию с пометками [Проверить], первый деплой и финальная проверка этапа — новый шаг 5.5 (не блокирует этап 6); приложение наружу не открываем до 6.1 (`/legal`), `/health/ready` проверяем с сервера временным контейнером `curlimages/curl` в сети Dokploy; Docker-healthcheck в Dokploy не настраиваем (команда внутри контейнера, в chiseled нет curl/shell) — падение = код 1 + restart policy, вернуться в 12.2; PostgreSQL 17 как сервис Dokploy без External Port, бэкапы в S3 в РФ ежедневно, 30 дней, ежемесячная проверка восстановления во временную базу; приложение — Docker-провайдер, `ghcr.io/lenar-e/coffeeloyaltybot:latest` без логина, 1 реплика, `stop-first`, без Domains/Ports, `ASPNETCORE_ENVIRONMENT` не задаём; отдельный боевой бот; панель Dokploy — HTTPS-домен, закрыт `IP:3000`, 2FA, без IP-allowlist (через неё идёт webhook из GitHub Actions); откат — тег `sha-<хэш>` и возврат `latest` после исправления.
+  - Допущения: —
+  - ADR: —
+  - Заметки: первый прогон `Deploy` (80cb0a5) — `test`, `publish`, `deploy` зелёные; анонимный запрос манифестов `latest` и `sha-80cb0a5` в GHCR → 200, пакет публичный; порты Docker обходят ufw — закрытость панели и базы задают настройки Dokploy.
 
 - **2026-12-07 · 5.3 · `ci: publish image and trigger deployment`**
   - Решения: `ci.yml` переиспользуемый (`pull_request`, `workflow_call`, `workflow_dispatch`), push в `main` обслуживает `deploy.yml`: `test` (uses: ci.yml) → `publish` → `deploy`, тесты идут один раз; push только с `*.md` не деплоится, ручной запуск — `workflow_dispatch`; `publish` только на `main` (ручной запуск на другой ветке — только тесты); образ `ghcr.io/<owner>/<repo>` (metadata-action приводит к нижнему регистру) с тегами `sha-<короткий хэш>` и `latest`, `linux/amd64`, кэш слоёв `type=gha`; вход в GHCR по `GITHUB_TOKEN`, `packages: write` только у `publish`; webhook — `POST` на секрет `DOKPLOY_WEBHOOK_URL`, без секрета — warning и пропуск; `concurrency: deploy` без отмены начатого деплоя; версии actions — актуальные мажорные (build-push v7, login v4, metadata v6, setup-buildx v4), checkout@v5 как в `ci.yml`.

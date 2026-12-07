@@ -147,7 +147,7 @@ curl.exe http://localhost:8080/health/ready
 
 ## Развёртывание
 
-Push в `main` → GitHub Actions (`.github/workflows/deploy.yml`) тестирует проект, публикует Docker-образ в GHCR (`ghcr.io/<owner>/<repo>`, теги `sha-<хэш коммита>` и `latest`) и дёргает webhook Dokploy из секрета репозитория `DOKPLOY_WEBHOOK_URL`. Push только с документацией (`*.md`) не деплоится; деплой вручную — Actions → Deploy → Run workflow. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Подробности — в разделе 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Push в `main` → GitHub Actions (`.github/workflows/deploy.yml`) тестирует проект, публикует Docker-образ в GHCR (`ghcr.io/<owner>/<repo>`, теги `sha-<хэш коммита>` и `latest`) и дёргает webhook Dokploy из секрета репозитория `DOKPLOY_WEBHOOK_URL`. Push только с документацией (`*.md`) не деплоится; деплой вручную — Actions → Deploy → Run workflow. Приложение работает **строго в одном экземпляре**. Секреты задаются переменными окружения в панели Dokploy. Настройка сервера с нуля, бэкапы и откат — [docs/deployment.md](docs/deployment.md); релей к Telegram — [deploy/relay/README.md](deploy/relay/README.md); устройство и причины решений — раздел 13 [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Безопасность
 
